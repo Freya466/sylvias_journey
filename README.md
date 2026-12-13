@@ -10,6 +10,8 @@ reaches.
 **Want to put it online?** See [DEPLOY.md](DEPLOY.md) for step-by-step instructions (GitHub Pages or Cloudflare Pages,
 both free).
 
+- This build is live at: https://freya466.github.io/sylvias_journey/
+
 ## What you can do
 
 - **Open the book.** Click (or tap) the cover. It opens onto a route map of all nine cities.
