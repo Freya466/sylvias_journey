@@ -286,9 +286,9 @@ export function buildTainan(K) {
   pop(L, layered(hills(rnd, 30, -24), { seed: 11 }), { x: -16, z: -10.8, layer: 7, size: 0.9 });
   pop(R, layered(hills(rnd, 30, null), { seed: 13 }), { x: 16, z: -10.8, layer: 7, size: 0.9 });
   const ck = pop(L, card(...chihkan(), { seed: 21, ppu: 44 }), { x: -15.5, z: -8.4, layer: 6, size: 0.9 });
-  K.delight(ck, (p) => K.bursts.spawn(p.world(0, 11, 0.5), { count: 26, colors: ['#d23a2e', '#e3b04a', '#f1e3c6'], speed: [1.2, 2.4] }));
+  K.delight(ck, (p) => K.bursts.spawn(p.world(0, 11, 0.5), { count: 26, colors: ['#d23a2e', '#e3b04a', '#f1e3c6'], speed: [1.2, 2.4] }), 'bell');
   const th = pop(R, layered(treeHouse(rnd), { seed: 23, pxPerUnit: 44 }), { x: 13.5, z: -8.2, layer: 6, size: 0.9 });
-  K.delight(th, (p) => K.bursts.spawn(p.world(0, 8, 0.5), { count: 24, colors: ['#7d9156', '#a9b46c', '#5c7043'], speed: [0.8, 1.8], upBoost: 0.6 }));
+  K.delight(th, (p) => K.bursts.spawn(p.world(0, 8, 0.5), { count: 24, colors: ['#7d9156', '#a9b46c', '#5c7043'], speed: [0.8, 1.8], upBoost: 0.6 }), 'leaves');
   pop(L, card(...qilou(rnd, { body: '#e6d3b2', shutter: '#6f9a88', sign: '茶行' }), { seed: 31 }), { x: -27.6, z: -6.2, layer: 5 });
   pop(L, card(...qilou(rnd, { body: '#e8c6b0', shutter: '#8a6a9a', sign: '布莊', h: 7.8 }), { seed: 33 }), { x: -4.0, z: -6.0, layer: 5 });
   pop(R, card(...walkup(rnd, { body: '#d9cbb4', h: 9.6 }), { seed: 35 }), { x: 4.2, z: -6.4, layer: 5 });
@@ -307,13 +307,13 @@ export function buildTainan(K) {
   for (const [side, x, w, n] of [[L, -15.5, 19, 9], [R, 12.2, 15.4, 7]]) {
     const lp = pop(side, card(...lanterns(w, n), { seed: 51 + n, glow: 1 }), { x, z: -2.8, layer: 3.5, sway: 0.25 });
     K.glowing(lp);
-    K.delight(lp, (p) => p.flare(3.2));
+    K.delight(lp, (p) => p.flare(3.2), 'lantern');
   }
   const soup = pop(L, card(...stall(rnd, 'soup'), { seed: 61 }), { x: -21.4, z: -1.0, layer: 3 });
   K.life.puffs({ at: [{ object: soup.node, offset: [1.8, 3.0, 0.3] }], perEmitter: 3, life: 3.0, rise: 0.45, size: [0.1, 0.2] });
   const tea = pop(L, card(...stall(rnd, 'tea'), { seed: 63 }), { x: -9.4, z: -1.0, layer: 3 });
   const fruit = pop(R, card(...stall(rnd, 'fruit'), { seed: 65 }), { x: 8.4, z: -1.0, layer: 3 });
-  for (const s of [soup, tea, fruit]) K.delight(s, (p) => K.bursts.spawn(p.world(0, 4.6, 0.4), { count: 16, colors: ['#f6ead2', '#e3b04a', '#c8452d'], speed: [0.8, 1.6] }));
+  for (const s of [soup, tea, fruit]) K.delight(s, (p) => K.bursts.spawn(p.world(0, 4.6, 0.4), { count: 16, colors: ['#f6ead2', '#e3b04a', '#c8452d'], speed: [0.8, 1.6] }), 'yum');
   pop(R, card(...stall(rnd, 'soup'), { seed: 67 }), { x: 16.6, z: -1.0, layer: 3 });
   // people browsing, scooters, banyans
   [[L, -25.6, 2.2], [L, -17.6, 1.6], [L, -13.0, 2.6], [L, -5.0, 2.0], [R, 5.6, 2.3], [R, 12.8, 1.7], [R, 21.0, 2.6]].forEach(([s, x, z], i) =>

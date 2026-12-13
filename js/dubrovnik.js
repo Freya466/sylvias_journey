@@ -221,10 +221,10 @@ export function buildDubrovnik(K) {
   // the wall along both pages, its towers; walkers on the rampart
   for (const s of [L, R]) pop(s, card(...wall(30.8), { seed: 21 + s, ppu: 30 }), { x: s * 16, z: -10.1, layer: 7.4, size: 0.9 });
   const mt = pop(L, card(...minceta(), { seed: 25, ppu: 40 }), { x: -23.4, z: -9.6, layer: 7.5, size: 0.9 });
-  K.delight(mt, (p) => K.bursts.spawn(p.world(0, 9.2, 0.4), { count: 22, colors: ['#c8402e', '#f4efe4', C.stone], speed: [0.9, 1.8] }));
+  K.delight(mt, (p) => K.bursts.spawn(p.world(0, 9.2, 0.4), { count: 22, colors: ['#c8402e', '#f4efe4', C.stone], speed: [0.9, 1.8] }), 'pop');
   for (const [s, x, h, sd] of [[L, -6.8, 7.0, 27], [R, 8.6, 6.6, 29]]) pop(s, card(...squareTower(h), { seed: sd, ppu: 40 }), { x, z: -9.6, layer: 7.5, size: 0.9 });
   const ft = pop(R, card(...fortress(), { seed: 31, ppu: 40 }), { x: 26.8, z: -9.6, layer: 7.5, size: 0.9 });
-  K.delight(ft, (p) => K.bursts.spawn(p.world(0, 7.8, 0.4), { count: 18, colors: [C.sea, '#f4efe4'], speed: [0.8, 1.6] }));
+  K.delight(ft, (p) => K.bursts.spawn(p.world(0, 7.8, 0.4), { count: 18, colors: [C.sea, '#f4efe4'], speed: [0.8, 1.6] }), 'water');
   const walls = [];
   for (const [s, lo, hi, i] of [[L, -20.0, -9.0, 2], [L, -17.0, -4.0, 5], [R, 2.0, 7.0, 0], [R, 10.6, 22.6, 3]]) {
     const w = pop(s, card(...person(rnd, i), { seed: 230 + i, ppu: 40 }), { x: lo, z: -10.05, layer: 7.45, size: 0.2 });
@@ -241,7 +241,7 @@ export function buildDubrovnik(K) {
   const db = pop(L, card(...drawbridge(), { seed: 35, ppu: 50 }), { x: -14.4, z: -8.55, layer: 7.05, size: 0.5 });
   let lowered = false;
   const toggle = (p) => { if (!K.isUp()) return; lowered = !lowered; db.h.set(lowered ? 0 : 1, 0); K.bursts.spawn(p.world(0, 1.5, 0.5), { count: 10, colors: [C.wood, C.stone], speed: [0.4, 0.9] }); };
-  K.delight(gt, toggle); K.delight(db, toggle);
+  K.delight(gt, toggle, 'creak'); K.delight(db, toggle, 'creak');
   K.onStep(() => { if (!K.isUp()) lowered = false; else if (lowered && db.h.open !== 0) db.h.set(0, 0); });
   // the Old Port on the right page: water, sailboats that bob, one sails when clicked
   pop(R, card(...harbour(22.6, 1.5), { seed: 41 }), { x: 19.4, z: -8.0, layer: 6.6 });
@@ -249,7 +249,7 @@ export function buildDubrovnik(K) {
   for (const [x, mk, sd] of [[11.2, () => sailboat('#f4efe4', '#f6f1e6', '#3e6a8a'), 43], [17.2, () => dinghy('#c8643c'), 44], [21.6, () => sailboat('#3e6a8a', '#f4efe4', '#f4efe4'), 45], [26.4, () => dinghy('#5f7a4e'), 46]]) {
     const b = pop(R, card(...mk(), { seed: sd, ppu: 46 }), { x, z: -7.6, layer: 6.7, size: 0.3 });
     const q = { b, x0: x, u: 0, sail: 0, ph: rnd() * 6 }; boats.push(q);
-    K.delight(b, () => { if (q.sail <= 0) q.sail = 1; });
+    K.delight(b, () => { if (q.sail <= 0) q.sail = 1; }, 'boat');
   }
   K.onStep((t, dt) => {
     for (const q of boats) {
@@ -267,7 +267,7 @@ export function buildDubrovnik(K) {
     [L, -8.4, -4.8, { h: 4.8, w: 3.4, floors: 2 }, 117], [R, 2.6, -5.4, { h: 5.4, w: 3.4, roof: C.roofD }, 119], [R, 29.8, -5.0, { h: 5.8, w: 3.4 }, 121]])
     pop(side, H(o, sd), { x, z, layer: z < -6 ? 5.4 : 4.8 });
   const bt = pop(L, card(...bellTower(), { seed: 51, ppu: 40 }), { x: -2.4, z: -6.0, layer: 5.2 });
-  K.delight(bt, (p) => K.bursts.spawn(p.world(0, 6.6, 0.4), { count: 18, colors: ['#c9a44a', '#f6efe0'], speed: [0.8, 1.6] }));
+  K.delight(bt, (p) => K.bursts.spawn(p.world(0, 6.6, 0.4), { count: 18, colors: ['#c9a44a', '#f6efe0'], speed: [0.8, 1.6] }), 'bell');
   pop(R, card(...church(), { seed: 53, ppu: 40 }), { x: 6.2, z: -6.8, layer: 5.8 });
   // the gelato shop; a big cone sign whose scoops pile up with each click
   const gs = pop(L, card(...gelatoShop(), { seed: 61, ppu: 44 }), { x: -22.6, z: -2.8, layer: 3.6, sway: 0.1 });
@@ -276,7 +276,7 @@ export function buildDubrovnik(K) {
   const scoops = flav.map((c, k) => pop(L, card(...scoop(k, c), { seed: 65 + k, ppu: 70 }), { x: -18.6, z: -1.98 + k * 0.01, layer: 3.01 + k * 0.01, size: 0.25 }));
   let count = 1;
   const grow = (p) => { if (!K.isUp()) return; count += 1; if (count > scoops.length) { count = 1; K.bursts.spawn(cs.world(0, 3.6, 0.3), { count: 26, colors: flav, speed: [0.8, 1.7], upBoost: 0.5 }); } };
-  for (const p of [gs, cs, ...scoops]) K.delight(p, grow);
+  for (const p of [gs, cs, ...scoops]) K.delight(p, grow, 'yum');
   K.onStep(() => { if (!K.isUp()) count = 1; scoops.forEach((s, k) => { const on = k < count; if (!on && s.h.open !== 0) s.h.set(0, 0); if (on && K.isUp() && s.h.open !== 1 && cs.h.p > 0.9) s.h.set(1, 0); s.node.visible = on || s.h.p > 0.03; }); });
   // café tables on the right page's quay, under umbrellas; laundry between the houses
   for (const [side, x, col] of [[R, 10.8, '#f4efe4'], [R, 14.8, '#c8643c'], [R, 19.0, '#3e6a8a'], [R, 23.4, '#f4efe4'], [L, -11.6, '#c8643c']])
@@ -294,7 +294,7 @@ export function buildDubrovnik(K) {
   for (const [side, x, z, col] of [[L, -14.2, -0.2, '#d98a4a'], [L, -1.8, 3.6, '#8a8a8e'], [R, 6.6, 3.8, '#f2ece0'], [R, 18.4, -0.2, '#4a4440']]) {
     const c = pop(side, card(...cat(col), { seed: Math.round(x * 17) & 255, ppu: 90 }), { x, z, layer: 1.6, size: 0.12 });
     const ph = rnd() * 6; K.onStep((t) => { c.node.rotation.z = Math.sin(t * 0.8 + ph) > 0.92 ? 0.08 : 0; });   // the occasional head tilt
-    K.delight(c, (p) => K.bursts.spawn(p.world(0, 1.2, 0.2), { count: 8, colors: ['#f2b8c6', '#f6efe0'], speed: [0.3, 0.7], upBoost: 0.4 }));
+    K.delight(c, (p) => K.bursts.spawn(p.world(0, 1.2, 0.2), { count: 8, colors: ['#f2b8c6', '#f6efe0'], speed: [0.3, 0.7], upBoost: 0.4 }), 'pop');
   }
   // the kerb: bougainvillea pots, bushes, grass
   for (const [s, x] of [[L, -29.8], [L, -17.8], [L, -3.0], [R, 3.4], [R, 16.2], [R, 30.0]]) pop(s, layered(bush(rnd, '#5e7a4a'), { seed: Math.round(x * 7) & 255 }), { x, z: 5.9, layer: 1, size: 0.3, sway: 0.4 });

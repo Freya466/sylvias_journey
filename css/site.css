@@ -65,6 +65,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfd3dc; fon
 .viewctl button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #6a7a8c; background: #eef0ec; color: var(--navy);
   font: 18px/1 Georgia, serif; box-shadow: var(--shadow); cursor: pointer; padding: 0; }
 .viewctl button:hover { background: #fff; }
+#snd { display: grid; place-items: center; margin-bottom: 6px; }
+#snd .note, #snd .x { display: none; }
+#snd[data-mode="music-off"] .w2 { display: none; }
+#snd[data-mode="music-off"] .note { display: none; }
+#snd[data-mode="off"] .w1, #snd[data-mode="off"] .w2 { display: none; }
+#snd[data-mode="off"] .x { display: block; }
 .again { position: absolute; left: 14px; bottom: 14px; background: #eef0ec; border: 1px solid #6a7a8c; border-radius: 3px; padding: 4px 10px;
   font: italic 12px Georgia, serif; color: var(--navy); box-shadow: var(--shadow); cursor: pointer; transform: rotate(-1.5deg); z-index: 6; }
 .again:hover { background: #fff; }

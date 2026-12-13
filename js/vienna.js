@@ -204,14 +204,14 @@ export function buildVienna(K) {
   pop(R, layered(roofline(rnd), { seed: 13 }), { x: 16, z: -11.3, layer: 7.9, size: 0.9 });
   // St. Stephen's, flanked by tall apartments
   const ct = pop(L, card(...cathedral(), { seed: 21, ppu: 40 }), { x: -15.6, z: -10.6, layer: 7.5, size: 0.9 });
-  K.delight(ct, (p) => K.bursts.spawn(p.world(-0.6, 8, 0.4), { count: 30, colors: [C.roofY, C.roofG, C.roofK, C.roofW], speed: [1.0, 2.0] }));
+  K.delight(ct, (p) => K.bursts.spawn(p.world(-0.6, 8, 0.4), { count: 30, colors: [C.roofY, C.roofG, C.roofK, C.roofW], speed: [1.0, 2.0] }), 'bell');
   const H = (o, sd) => card(...townhouse(P2.rng(sd), o), { seed: sd });
   for (const [side, x, z, o, sd] of [[L, -28.6, -9.6, { body: '#eee2c8', roof: '#7a6a62', h: 8.6, w: 4.8, floors: 5 }, 101], [L, -3.6, -9.6, { body: '#f0dcc8', roof: '#7a6a62', h: 8.2, w: 4.6, floors: 5 }, 103],
     [R, 2.4, -9.8, { body: '#e8dcc0', roof: '#6f7478', h: 7.6, w: 3.2, floors: 4 }, 105]])
     pop(side, H(o, sd), { x, z, layer: 7.0 });
   // the Belvedere and the Riesenrad, across the canal
   const bv = pop(R, card(...belvedere(), { seed: 23, ppu: 40 }), { x: 10.6, z: -10.4, layer: 7.4, size: 0.9 });
-  K.delight(bv, (p) => K.bursts.spawn(p.world(0, 6.5, 0.4), { count: 22, colors: [C.copper, C.palace, C.gold], speed: [0.9, 1.8] }));
+  K.delight(bv, (p) => K.bursts.spawn(p.world(0, 6.5, 0.4), { count: 22, colors: [C.copper, C.palace, C.gold], speed: [0.9, 1.8] }), 'sparkle');
   const WX = 25.0, WZ = -10.0;
   const fr = pop(R, card(...wheelFrame(), { seed: 25, ppu: 40 }), { x: WX, z: WZ - 0.35, layer: 7.6, size: 0.9 });
   const wh = wheel(), spin = new THREE.Group(), outer = new THREE.Group(), wc = card(wh.pts, wh.paint, { seed: 27, ppu: 36, holes: wh.holes });
@@ -220,7 +220,7 @@ export function buildVienna(K) {
   const cabins = [];
   for (let k = 0; k < 15; k++) cabins.push(pop(R, card(...cabin(), { seed: 120 + k, ppu: 80 }), { x: WX, z: WZ + 0.3, layer: 7.8, size: 0.2 }));
   let ang = 0, av = 0.06;
-  for (const p of [wp, fr]) K.delight(p, () => { av = 1.6; });
+  for (const p of [wp, fr]) K.delight(p, () => { av = 1.6; }, 'creak');
   K.onStep((t, dt) => {
     if (K.isUp() && wp.h.p > 0.95) { av += (0.06 - av) * dt * 0.5; ang += av * dt; }
     spin.rotation.z = ang;
@@ -232,7 +232,7 @@ export function buildVienna(K) {
   pop(R, card(...river(31.4, 1.3), { seed: 41 }), { x: 16, z: -8.9, layer: 6.6 });
   const bt = pop(R, card(...boat('#3e5a7a'), { seed: 45, ppu: 46 }), { x: 6, z: -8.45, layer: 6.7, size: 0.3 });
   let bu = 0, bvv = 1;
-  K.delight(bt, () => { bvv = 3; });
+  K.delight(bt, () => { bvv = 3; }, 'boat');
   K.onStep((t, dt) => { if (bt.h.p < 0.95) return; bvv += (1 - bvv) * dt * 0.4; bu += dt * bvv; const q = (bu % 44) / 44, tri = q < 0.5 ? q * 2 : 2 - q * 2, e = tri * tri * (3 - 2 * tri); bt.h.group.position.x = 4.5 + 24 * e; });
   pop(R, card(...river(31.4, 0.5, true), { seed: 47 }), { x: 16, z: -8.05, layer: 6.8, size: 0.2 });
   // the middle row: Gründerzeit apartments, the museum, coffee houses (the cathedral's front stays low)
@@ -244,7 +244,7 @@ export function buildVienna(K) {
   const ks = pop(L, card(...kiss(), { seed: 53, ppu: 70 }), { x: -23.6, z: -3.4, layer: 4.2, size: 0.25 });
   let shown = false;
   const showKiss = () => { if (!K.isUp()) return; shown = true; ks.h.set(1, 0); K.bursts.spawn(ks.world(0, 2.2, 0.5), { count: 34, colors: [C.gold, C.goldL, '#f6efe0', C.goldD], speed: [0.8, 1.8], upBoost: 0.4 }); };
-  K.delight(mu, showKiss); K.delight(ks, showKiss);
+  K.delight(mu, showKiss, 'sparkle'); K.delight(ks, showKiss, 'sparkle');
   K.onStep(() => { if (!K.isUp()) shown = false; if (!shown && ks.h.open !== 0) ks.h.set(0, 0); ks.node.visible = shown || ks.h.p > 0.03; });   // hidden while folded away
   for (const [side, x, o, sd] of [[L, -15.6, { body: '#f1e6d0', awn: '#9a3a2e', name: 'CAFÉ', w: 5.2 }, 131], [R, 11.6, { body: '#ece4d0', awn: '#4f7a5a', name: 'KAFFEEHAUS', w: 5.6 }, 133],
     [R, 16.4, { body: '#f2e2d6', awn: '#c9a44a', name: 'KONDITOREI', w: 5.2 }, 135], [R, 25.2, { body: '#e2e6e0', awn: '#5f7a9a', name: 'CAFÉ' }, 137]])
@@ -263,7 +263,7 @@ export function buildVienna(K) {
   const fk = pop(L, card(...fiaker(-1), { seed: 61, ppu: 44 }), { x: -4, z: 1.6, layer: 2.4, size: 0.3 });
   const F0 = -3.6, F1 = -28.6;
   let fu = 0, fv = 1.5, fstate = 'drive';
-  K.delight(fk, (p) => { fv = 3.2; K.bursts.spawn(p.world(0, 2.6, 0.3), { count: 12, colors: ['#e6cc7a', '#f6efe0'], speed: [0.5, 1.1] }); });
+  K.delight(fk, (p) => { fv = 3.2; K.bursts.spawn(p.world(0, 2.6, 0.3), { count: 12, colors: ['#e6cc7a', '#f6efe0'], speed: [0.5, 1.1] }); }, 'horse');
   K.onStep((t, dt) => {
     if (!K.isUp()) return;
     if (fstate === 'drive') { if (fk.h.p < 0.9) return; fv += (1.5 - fv) * dt * 0.5; fu += fv * dt; if (fu >= Math.abs(F1 - F0)) { fstate = 'fold'; fk.h.set(0, 0); }

@@ -251,14 +251,14 @@ export function buildLondon(K) {
   const rain = K.life.fallers({ count: 160, cut: 'streak', streak: true, colors: ['#c4ced6', '#dde4ea', '#b4c0ca'], size: [0.22, 0.34], fall: [3.4, 4.2], sway: 0, tumble: 0, land: 0.25, wind: 0.25 });
   let raining = true;
   const umbrellas = [];
-  const setRain = (on) => { raining = on; rain.day = rain.night = on ? 1 : 0; if (K.setProp) K.setProp(on ? 'umbrella' : 'umbrellaClosed'); };
+  const setRain = (on) => { raining = on; if (K.sfx) K.sfx.rain(on); rain.day = rain.night = on ? 1 : 0; if (K.setProp) K.setProp(on ? 'umbrella' : 'umbrellaClosed'); };
   for (const [side, x, y, sd] of [[L, -27.0, 13.6, 701], [L, -10.0, 14.4, 703], [R, 6.0, 13.8, 705], [R, 22.0, 14.6, 707]]) {
     const outer = new THREE.Group(), c = card(...cloud(P2.rng(sd)), { seed: sd, ppu: 30 }); c.position.y = y; outer.add(c);
     const cp = pop(side, outer, { x, z: -11.6, layer: 8.1, size: 0.9 });
     const ph = rnd() * 6; K.onStep((t) => { c.position.x = Math.sin(t * 0.12 + ph) * 0.8; });
-    K.delight(cp, () => { if (!K.isUp()) return; setRain(!raining); K.bursts.spawn(cp.world(c.position.x, y + 1, 0.3), { count: 16, colors: raining ? ['#c4ced6', '#e8eaee'] : ['#fff6d8', '#f6efe4'], speed: [0.5, 1.1] }); });
+    K.delight(cp, () => { if (!K.isUp()) return; setRain(!raining); K.bursts.spawn(cp.world(c.position.x, y + 1, 0.3), { count: 16, colors: raining ? ['#c4ced6', '#e8eaee'] : ['#fff6d8', '#f6efe4'], speed: [0.5, 1.1] }); }, 'rain');
   }
-  K.onStep(() => { if (!K.isUp() && !raining) { raining = true; rain.day = rain.night = 1; } });
+  K.onStep(() => { if (!K.isUp() && !raining) { raining = true; rain.day = rain.night = 1; if (K.sfx) K.sfx.rain(true); } });
 
   // the London Eye, turning slowly; a click speeds it up
   const EX = -24.0, EZ = -11.0;
@@ -269,7 +269,7 @@ export function buildLondon(K) {
   const caps = [];
   for (let k = 0; k < 16; k++) caps.push(pop(L, card(...capsule(), { seed: 720 + k, ppu: 90 }), { x: EX, z: EZ + 0.25, layer: 7.8, size: 0.15 }));
   let ang = 0, av = 0.04;
-  K.delight(wp, () => { av = 1.2; });
+  K.delight(wp, () => { av = 1.2; }, 'creak');
   K.onStep((t, dt) => {
     if (K.isUp() && wp.h.p > 0.95) { av += (0.04 - av) * dt * 0.5; ang += av * dt; }
     spin.rotation.z = ang;
@@ -289,7 +289,7 @@ export function buildLondon(K) {
   });
   let mAng = -1.2, hAng = -2.6, chime = 0;
   const ring = () => K.bursts.spawn(bb.world(0, BB.clockY + 2.2, 0.3), { count: 14, colors: [C.gold, '#f6efe4', '#e8d8a8'], speed: [0.7, 1.4], upBoost: 0.2 });
-  for (const p of [bb, ...hands.map((h) => h.hp)]) K.delight(p, () => { if (K.isUp() && chime <= 0) chime = 3.2; });
+  for (const p of [bb, ...hands.map((h) => h.hp)]) K.delight(p, () => { if (K.isUp() && chime <= 0) chime = 3.2; }, 'bigben');
   K.onStep((t, dt) => {
     if (!K.isUp()) { chime = 0; }
     else if (chime > 0) {
@@ -317,7 +317,7 @@ export function buildLondon(K) {
   pop(R, card(...thames(30.4, 1.4), { seed: 767 }), { x: 16.6, z: -9.0, layer: 7.0 });
   let lift = 0, phase = 'idle', bx = 4.6, bdir = 1, wait = 12;
   const open = () => { if (phase === 'idle' && K.isUp()) { phase = 'lift'; K.bursts.spawn(tws[0].world(0, 10, 0.3), { count: 10, colors: [C.steel, '#f2ece0'], speed: [0.5, 1.0] }); } };
-  for (const p of [...tws, ...leaves.map((l) => l.lp), bg]) K.delight(p, open);
+  for (const p of [...tws, ...leaves.map((l) => l.lp), bg]) K.delight(p, open, 'creak');
   K.onStep((t, dt) => {
     if (!K.isUp()) { phase = 'idle'; lift = 0; wait = 12; }
     else {
@@ -337,7 +337,7 @@ export function buildLondon(K) {
     TH(side, x, -6.6, o, sd, 5.8);
   // phone boxes, lamps (lit), trees, people under umbrellas, pigeons
   for (const [side, x, z] of [[L, -15.4, -3.4], [L, -13.8, -3.4], [R, 7.4, -3.0]]) { const pb = pop(side, card(...phoneBox(), { seed: Math.round(x * 11) & 255, ppu: 80 }), { x, z, layer: 3.2, size: 0.3 });
-    K.delight(pb, (p) => K.bursts.spawn(p.world(0, 3.0, 0.3), { count: 10, colors: [C.red, '#f6efe4', C.gold], speed: [0.4, 0.9], upBoost: 0.4 })); }
+    K.delight(pb, (p) => K.bursts.spawn(p.world(0, 3.0, 0.3), { count: 10, colors: [C.red, '#f6efe4', C.gold], speed: [0.4, 0.9], upBoost: 0.4 }), 'phone'); }
   for (const [side, x, z] of [[L, -28.4, -1.6], [L, -17.0, -1.6], [L, -6.4, -1.6], [R, 4.6, -1.4], [R, 14.0, -1.4], [R, 25.8, -1.4]])
     K.glowing(pop(side, card(...lamp(), { seed: Math.round(x * 13) & 255, ppu: 60, glow: 0.9 }), { x, z, layer: 2.6, size: 0.25 }));
   for (const [side, x, z, sd] of [[L, -31.2, -0.8, 791], [L, -10.6, -2.2, 793], [R, 11.0, -1.2, 795], [R, 17.4, -1.0, 797], [R, 31.0, -0.6, 799]]) {
@@ -353,13 +353,13 @@ export function buildLondon(K) {
   for (let i = 0; i < 7; i++) {
     const side = i < 4 ? L : R, x = side < 0 ? -29 + rnd() * 26 : 4 + rnd() * 25, z = -1.4 + rnd() * 1.2;
     const b = pop(side, card(...pigeon(rnd() < 0.7 ? '#9a9ea6' : '#b8b2aa'), { seed: 820 + i, ppu: 120 }), { x, z, layer: 1.2, size: 0.08 });
-    const ph = rnd() * 6; let fly = 0; K.delight(b, () => { if (fly <= 0) fly = 1; });
+    const ph = rnd() * 6; let fly = 0; K.delight(b, () => { if (fly <= 0) fly = 1; }, 'birds');
     K.onStep((t, dt) => { let y = b.base; if (fly > 0) { fly = Math.max(0, fly - dt * 0.4); const a = Math.sin((1 - fly) * Math.PI); y += a * 3.4; b.node.rotation.z = Math.sin(t * 30) * 0.25 * a; } else { y += Math.max(0, Math.sin(t * 3 + ph)) * 0.04; b.node.rotation.z = Math.sin(t * 2.2 + ph) > 0.9 ? 0.25 : 0; } b.h.group.position.y = y; });
   }
   // the red bus up and down the right page's far lane; black cabs and cars elsewhere
   const bs = pop(R, card(...bus(), { seed: 831, ppu: 40 }), { x: 6, z: 1.7, layer: 2.4, size: 0.3 });
   let bu = 0, bv = 1;
-  K.delight(bs, (p) => { bv = 2.4; K.bursts.spawn(p.world(0, 4.2, 0.3), { count: 12, colors: [C.red, '#f6efe4'], speed: [0.5, 1.1] }); });
+  K.delight(bs, (p) => { bv = 2.4; K.bursts.spawn(p.world(0, 4.2, 0.3), { count: 12, colors: [C.red, '#f6efe4'], speed: [0.5, 1.1] }); }, 'bus');
   K.onStep((t, dt) => { if (bs.h.p < 0.95 || !K.isUp()) return; bv += (1 - bv) * dt * 0.5; bu += dt * bv; const k = (bu % 22) / 22, tri = k < 0.5 ? k * 2 : 2 - k * 2, e = tri * tri * (3 - 2 * tri); bs.h.group.position.x = 5.8 + 20.6 * e; bs.node.scale.x = k < 0.5 ? 1 : -1; });
   const fleet = [{ col: '#232426', kind: 'taxi', roof: '#f2d27a' }, { col: '#5b6878', kind: 'sedan' }, { col: '#7a2e34', kind: 'kei' }, { col: '#232426', kind: 'taxi', roof: '#f2d27a' }, { col: '#d8d2c6', kind: 'van' }, { col: '#3d6b5c', kind: 'sedan' }];
   traffic(K, R, [{ z: 3.4, dir: 1, from: 2.6, to: 29.6 }], fleet, { seed: 841 });

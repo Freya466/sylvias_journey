@@ -233,13 +233,13 @@ export function buildMilan(K) {
   K.glowing(md);
   K.onStep(() => { md.h.group.position.y = md.base + 15.95 * Math.max(0, Math.min(1, sf.h.p)); md.node.visible = sf.h.p > 0.95; });
   const du = pop(L, card(...duomo(), { seed: 315, ppu: 26 }), { x: -15.6, z: -9.6, layer: 7.6, size: 0.9 });
-  K.delight(du, () => K.bursts.spawn(md.world(0, 1.0, 0.2), { count: 30, colors: [C.gold, '#f6efe0', '#fff6d8'], speed: [0.8, 1.8], upBoost: 0.3 }));
-  K.delight(md, () => K.bursts.spawn(md.world(0, 1.0, 0.2), { count: 30, colors: [C.gold, '#f6efe0'], speed: [0.8, 1.8] }));
+  K.delight(du, () => K.bursts.spawn(md.world(0, 1.0, 0.2), { count: 30, colors: [C.gold, '#f6efe0', '#fff6d8'], speed: [0.8, 1.8], upBoost: 0.3 }), 'bell');
+  K.delight(md, () => K.bursts.spawn(md.world(0, 1.0, 0.2), { count: 30, colors: [C.gold, '#f6efe0'], speed: [0.8, 1.8] }), 'sparkle');
   for (const [x, o, sd] of [[-29.6, { h: 8.0, w: 4.2, floors: 5, body: C.cream }, 317], [-2.8, { h: 8.4, w: 4.2, floors: 5, body: C.sienna }, 319]])
     pop(L, PZ(o, sd), { x, z: -9.2, layer: 7.4, size: 0.9 });
   // the Galleria's arch
   const ga = pop(R, card(...galleria(), { seed: 321, ppu: 32 }), { x: 12.8, z: -9.4, layer: 7.5, size: 0.9 });
-  K.delight(ga, (p) => K.bursts.spawn(p.world(0, 4.4, 0.4), { count: 20, colors: [C.glass, '#f6efe0', C.gold], speed: [0.7, 1.5] }));
+  K.delight(ga, (p) => K.bursts.spawn(p.world(0, 4.4, 0.4), { count: 20, colors: [C.glass, '#f6efe0', C.gold], speed: [0.7, 1.5] }), 'sparkle');
   // the middle row: restaurants on the ground floors; a waiter comes out with a plate when one is clicked
   const shops = [[L, -29.4, { h: 6.4, w: 4.2, floors: 3, body: C.ochre, shop: 'TRATTORIA', awn: '#7a2e34' }, 331], [L, -2.8, { h: 6.0, w: 4.0, floors: 3, body: C.rose, shop: 'CAFFÈ', awn: '#3f5a48' }, 333],
     [R, 3.0, { h: 6.2, w: 4.0, floors: 3, body: C.cream, shop: 'OSTERIA', awn: '#3f5a48' }, 335], [R, 21.0, { h: 6.6, w: 4.2, floors: 3, body: C.ochre, shop: 'RISTORANTE', awn: '#7a2e34' }, 337],
@@ -248,12 +248,12 @@ export function buildMilan(K) {
     const sp = pop(side, PZ(o, sd), { x, z: -6.2, layer: 5.6 });
     const wt = pop(side, card(...waiter(), { seed: sd + 1, ppu: 90 }), { x: x + (side < 0 ? 1.4 : -1.4), z: -3.9, layer: 4.2, size: 0.15 });
     let shown = 0;
-    K.delight(sp, () => { if (!K.isUp()) return; shown = 6; wt.h.set(1, 0); K.bursts.spawn(wt.world(1.0, 2.2, 0.2), { count: 8, colors: ['#f6f2ea', '#e0a040'], speed: [0.3, 0.7], upBoost: 0.5 }); });
+    K.delight(sp, () => { if (!K.isUp()) return; shown = 6; wt.h.set(1, 0); K.bursts.spawn(wt.world(1.0, 2.2, 0.2), { count: 8, colors: ['#f6f2ea', '#e0a040'], speed: [0.3, 0.7], upBoost: 0.5 }); }, 'yum');
     K.onStep((t, dt) => { if (!K.isUp()) shown = 0; if (shown > 0) shown -= dt; if (shown <= 0 && wt.h.open !== 0) wt.h.set(0, 0); wt.node.visible = shown > 0 || wt.h.p > 0.03; });
   }
   // the piazza: the statue, lamps, a news kiosk, people, pigeons that scatter and settle
   const st = pop(L, card(...statue(), { seed: 343, ppu: 44 }), { x: -15.6, z: -3.6, layer: 4.0, size: 0.6 });
-  K.delight(st, (p) => K.bursts.spawn(p.world(1.8, 5.4, 0.3), { count: 14, colors: ['#9a9ea6', '#f4f2ec'], speed: [0.6, 1.3], upBoost: 0.6 }));
+  K.delight(st, (p) => K.bursts.spawn(p.world(1.8, 5.4, 0.3), { count: 14, colors: ['#9a9ea6', '#f4f2ec'], speed: [0.6, 1.3], upBoost: 0.6 }), 'birds');
   pop(L, card(...kiosk(), { seed: 345, ppu: 44 }), { x: -26.2, z: -2.4, layer: 3.4, size: 0.3 });
   for (const [side, x, z] of [[L, -23.4, -1.6], [L, -7.8, -1.6], [L, -15.6, 2.6], [R, 6.4, -1.2], [R, 19.2, -1.2], [R, 31.0, -1.2]])
     K.glowing(pop(side, card(...lamp(), { seed: Math.round(x * 13) & 255, ppu: 60, glow: 0.4 }), { x, z, layer: 2.6, size: 0.25 }));
@@ -269,7 +269,7 @@ export function buildMilan(K) {
     birds.push({ b, x, fly: 0, ph: rnd() * 6, cool: 0 });
   }
   const scatter = (near) => { for (const q of birds) if (near == null || Math.abs(q.x - near) < 5) { if (q.fly <= 0) q.fly = 1; } };
-  for (const q of birds) K.delight(q.b, () => scatter(q.x));
+  for (const q of birds) K.delight(q.b, () => scatter(q.x), 'birds');
   K.onStep((t, dt) => {
     const H = K.hero && K.hero();
     if (H && K.isUp() && H.moving && H.x < 0) for (const q of birds) if (Math.abs(q.x - H.x) < 2.6 && q.fly <= 0 && q.cool <= 0) { q.fly = 1; q.cool = 4; }
@@ -293,7 +293,7 @@ export function buildMilan(K) {
   // the orange tram on the right page's rails; a click rings it and it hurries. Cars use the near lane.
   const tr = pop(R, card(...tram(), { seed: 381, ppu: 40 }), { x: 6, z: 1.55, layer: 2.4, size: 0.3 });
   let tv = 1, tu = 0;
-  K.delight(tr, (p) => { tv = 2.6; K.bursts.spawn(p.world(0, 3.4, 0.3), { count: 14, colors: [C.tram, '#f6efe0'], speed: [0.6, 1.3] }); });
+  K.delight(tr, (p) => { tv = 2.6; K.bursts.spawn(p.world(0, 3.4, 0.3), { count: 14, colors: [C.tram, '#f6efe0'], speed: [0.6, 1.3] }); }, 'tram');
   K.onStep((t, dt) => {
     if (tr.h.p < 0.95 || !K.isUp()) return;
     tv += (1 - tv) * dt * 0.5; tu += dt * tv;

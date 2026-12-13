@@ -17,6 +17,7 @@ import { buildParis, groundParis, baguette } from './paris.js';
 import { buildLondon, groundLondon, redUmbrella, redUmbrellaClosed } from './london.js';
 import { buildShanghai, groundShanghai } from './shanghai.js';
 import * as B from './bake.js';
+import * as SND from './sound.js';
 
 // per city: its pop-up builder, its street print, the prop the traveller carries (and where her hand is)
 const BUILD = { tainan: buildTainan, tokyo: buildTokyo, budapest: buildBudapest, vienna: buildVienna, dubrovnik: buildDubrovnik, milan: buildMilan, paris: buildParis, london: buildLondon, shanghai: buildShanghai };
@@ -139,7 +140,8 @@ function makeKit(S, groups) {
       return p;
     },
     glowing(p) { S.glows.push(p); },
-    delight(p, fn) { S.delights.push({ p, fn }); },
+    delight(p, fn, sound = 'pop') { S.delights.push({ p, fn, sound }); },
+    sfx: SND,
     onStep(fn) { S.steps.push(fn); },
     isUp: () => !!S.up,
     hero: () => hero, V3: THREE.Vector3,
@@ -198,7 +200,7 @@ function buildFlags(K) {
     }, { w: 2.3, h: 3.7, res: 60, name: 'flag' });
     const card = K.card(pts, (P) => { paint(P); printText(P, String(i + 1), ox + 0.72, 2.62, { size: 0.36, color: '#26324a', weight: 'bold' }); }, { seed: 300 + i, ppu: 60 });
     const p = K.pop(x < 0 ? -1 : 1, card, { x: x + 0.95, z, layer: 2, size: 0.25, sway: 0.7 });
-    K.delight(p, () => turnTo(i + 1));
+    K.delight(p, () => turnTo(i + 1), 'flag:' + i);
   });
 }
 // cities not yet cut: a printed signboard and two trees, so every page still has its walk and its stamp
@@ -217,12 +219,12 @@ function placeholder(K, city) {
   K.pop(-1, K.cross(...tree(), { seed: 11 }), { x: -27, z: 0, layer: 2, size: 0.5, sway: 0.35 });
 }
 function riseSpread(S, k = 1) {   // big to small: the highest layer leads
-  S.up = true;
+  S.up = true; SND.rise(S.pieces);
   for (const p of S.pieces) p.h.set(1, (7 - p.layer) * 0.13 * k + (p.side > 0 ? 0.05 : 0));
   if (S.life) S.life.group.visible = true;
 }
 function foldSpread(S) {          // reverse: small first
-  S.up = false;
+  S.up = false; SND.fold(Math.min(3, S.pieces.length ? 3 : 0));
   for (const p of S.pieces) p.h.set(0, (p.layer - 1) * 0.06);
   if (S.life) S.life.group.visible = false;
 }
@@ -338,7 +340,7 @@ function familyStep(dt) {
   } else if (fam.phase === 'wait') {          // they wave (a happy hop) until she comes near
     family.forEach((f, i) => { f.update(dt, 0); f.sprite.body.position.y = Math.max(0, Math.sin(fam.t * 7 + i * 0.9)) * 0.35; });
     if (Math.abs(hero.x - family[0].x) < 15 || fam.t > 10) {
-      fam.phase = 'follow'; fam.t = 0; fam.joined = true;
+      fam.phase = 'follow'; fam.t = 0; fam.joined = true; SND.joined();
       for (const f of family) f.sprite.body.position.y = 0;
       const S = sOf(); if (S.bursts) S.bursts.spawn(new THREE.Vector3(family[0].x, 5.4, WALK.hero), { count: 26, colors: ['#e8708e', '#ffd0dc', '#f6c860', '#fff4e8'], speed: [0.8, 1.6], upBoost: 0.8 });
     }
@@ -351,8 +353,8 @@ const passport = $('passport'), grid = $('pp-grid');
 CITIES.forEach((c, i) => { const d = document.createElement('div'); d.className = 'pp-slot'; d.style.setProperty('--rot', `${((i * 37) % 23) - 11}deg`); d.innerHTML = stampSVG(c); d.title = c.name; grid.appendChild(d); });
 passport.querySelector('.pp-cover-back').innerHTML = '<b>Traveller</b>Holder: Sylvia Wang<br>Route: 9 cities<br>Valid for a trip across the globe!';
 const stamped = new Set();
-function stamp(i) { if (stamped.has(i)) return; stamped.add(i); grid.children[i].classList.add('stamped'); }
-const togglePassport = () => passport.classList.toggle('big');
+function stamp(i) { if (stamped.has(i)) return; stamped.add(i); grid.children[i].classList.add('stamped'); SND.stamp(); }
+const togglePassport = () => { passport.classList.toggle('big'); SND.rustle(); };
 passport.addEventListener('click', (e) => {   // a collected stamp takes her (and her family, once together) to that city
   const slot = e.target.closest('.pp-slot.stamped');
   if (slot && passport.classList.contains('open')) {
@@ -467,6 +469,7 @@ function openBook() {
   state.phase = 'opening'; state.openFrom = 0; state.openTo = 1; state.openT = 0;
   buildSpread(state.spread, { L: Lh.pieces, R: R.pieces });   // a city closed inside the book lies flat on its pages again
   userReset(); goView(viewFor(state.spread), 2.2); passport.classList.add('open'); setMood(moodOf(state.spread), 2.2); updateUI();
+  SND.openBook();
 }
 function closeBook() {
   if (state.phase !== 'reading') return;
@@ -474,13 +477,14 @@ function closeBook() {
     fam: { phase: fam.phase, t: fam.t, at: family.map((f) => [f.x, f.facing]) } };   // reopening the book finds her where she stood
   state.phase = 'closing'; foldSpread(sOf()); heroG.visible = false; caption.classList.remove('show');
   state.wait = 0.9; passport.classList.remove('open', 'big'); userReset(); updateUI();
+  SND.closeBook(); SND.leave(); SND.scene('cover');
 }
 // a turn: fold -> flip the leaf -> rise. dir +1 forward, -1 back
 function turnTo(j) {
   if (state.phase !== 'reading' || j === state.spread || j < 0 || j > 9) return;
   state.phase = 'turning'; const from = state.spread, dir = j > from ? 1 : -1, S0 = spreads[from];
   foldSpread(S0); heroG.visible = false; hero && hero.stop(); caption.classList.remove('show'); updateUI();
-  state.turn = { from, to: j, dir, stage: 'fold', t: 0 }; B.load('s' + j);
+  state.turn = { from, to: j, dir, stage: 'fold', t: 0 }; B.load('s' + j); SND.leave();
 }
 function stepTurn(dt) {
   const T = state.turn; T.t += dt;
@@ -496,7 +500,7 @@ function stepTurn(dt) {
       setPrint(leafFront, P1.R); buildSpread(T.to, { L: Lh.pieces, R: leafFrontPieces });
       setPrint(Lh.top, P1.L); leaf.rotation.z = Math.PI;
     }
-    leaf.visible = true; T.stage = 'flip'; T.t = 0; setMood(moodOf(T.to), 1.6); if (viewFor(T.to) !== viewFor(T.from)) goView(viewFor(T.to), 1.8);
+    leaf.visible = true; T.stage = 'flip'; T.t = 0; SND.flip(T.dir); setMood(moodOf(T.to), 1.6); if (viewFor(T.to) !== viewFor(T.from)) goView(viewFor(T.to), 1.8);
   } else if (T.stage === 'flip') {
     const k = Math.min(1, T.t / 1.25), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
     const th = T.dir > 0 ? e * Math.PI : (1 - e) * Math.PI;
@@ -509,7 +513,7 @@ function stepTurn(dt) {
       state.spread = T.to; T.stage = 'rise'; T.t = 0; riseSpread(S1);
     }
   } else if (T.stage === 'rise' && T.t > 0.25) {
-    state.turn = null; state.phase = 'reading'; showCaption(); arrive(T.dir); updateUI();
+    state.turn = null; state.phase = 'reading'; showCaption(); arrive(T.dir); updateUI(); SND.scene(sceneOf(state.spread));
     if (state.queue.length) turnTo(state.queue.shift());
   }
 }
@@ -522,6 +526,7 @@ function arrive(dir) {
   state.arrival = state.spread;
   schedulePrebuild();
 }
+const sceneOf = (i) => (i === 0 ? 'map' : CITIES[i - 1].id);
 let saved = null;
 function resume() {   // the book was closed and opened again on the same page: everyone where they stood
   const s = saved; heroG.visible = true;
@@ -549,10 +554,14 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); keys.delete(k === 'a' ? 'arrowleft' : k === 'd' ? 'arrowright' : k); });
 prevB.onclick = () => turnTo(state.spread - 1); nextB.onclick = () => turnTo(state.spread + 1); closeB.onclick = closeBook;
-$('again').onclick = () => location.reload();
+$('again').onclick = () => { SND.closeBook(); setTimeout(() => location.reload(), 350); };
+const sndB = $('snd'), sndShow = () => { const m = SND.getMode(); sndB.dataset.mode = m; sndB.title = sndB.ariaLabel = m === 'all' ? 'Sound on (click: music off)' : m === 'music-off' ? 'Music off (click: all sound off)' : 'Sound off (click: sound on)'; };
+sndB.onclick = () => { SND.cycleMode(); sndShow(); }; sndShow();
 $('zin').onclick = () => userZoom(0.8); $('zout').onclick = () => userZoom(1.25); $('zreset').onclick = userReset;   // Start Again!: a fresh book, an empty passport
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _hit = new THREE.Vector3();
 const ptrs = new Map(); let drag = null, pinch = 0;
+// audio may only start inside a gesture: every tap, click or key offers it
+for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, () => SND.unlock(), { capture: true, passive: true });
 function pointerBusy() { return ptrs.size > 0; }
 canvas.addEventListener('pointerdown', (e) => {
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); canvas.setPointerCapture(e.pointerId);
@@ -575,9 +584,13 @@ function clickAt(e) {
   const S = sOf(), meshes = [];
   for (const d of S.delights) d.p.node.traverse((o) => { if (o.isMesh) { o.userData._d = d; meshes.push(o); } });
   const hits = ray.intersectObjects(meshes, false);
-  if (hits.length) { const d = hits[0].object.userData._d; d.p.wob = 1; d.fn(d.p); return; }
+  if (hits.length) {
+    const d = hits[0].object.userData._d; d.p.wob = 1; d.fn(d.p);
+    const [tag, n] = String(d.sound).split(':'); SND.delight(tag, hits[0].point.x, +n || 0);
+    return;
+  }
   if (state.spread === 0) {   // the route map: a flag (above) or its pin
-    PINS.forEach(([x, z], i) => { if (Math.hypot(_hit.x - x, _hit.z - z) < 1.6) turnTo(i + 1); });
+    PINS.forEach(([x, z], i) => { if (Math.hypot(_hit.x - x, _hit.z - z) < 1.6) { SND.delight('flag', x, i); turnTo(i + 1); } });
     return;
   }
   if (hero && _hit.z > WALK.z0 - 1.5 && _hit.z < WALK.z1 + 1.5) hero.walkTo(THREE.MathUtils.clamp(_hit.x, -33, 33));
@@ -611,7 +624,7 @@ function step(dt) {
       state.open = state.openFrom + (state.openTo - state.openFrom) * Math.min(1.02, e);
       if (t >= 1) {
         state.open = state.openTo;
-        if (state.phase === 'opening') { state.phase = 'reading'; riseSpread(sOf()); showCaption(); if (saved && saved.spread === state.spread && state.spread > 0) resume(); else arrive(1); saved = null; }
+        if (state.phase === 'opening') { state.phase = 'reading'; riseSpread(sOf()); showCaption(); SND.scene(sceneOf(state.spread)); if (saved && saved.spread === state.spread && state.spread > 0) resume(); else arrive(1); saved = null; }
         else { state.phase = 'landing'; detachSpread(sOf()); }
         updateUI();
       }
@@ -637,6 +650,7 @@ function step(dt) {
     hero.update(dt, steer);
     hero.sprite.root.position.x = hero.x;
     familyStep(dt);
+    footsteps();
     placeProps();
     if (state.arrival && Math.abs(hero.x) < 26) { stamp(state.arrival - 1); state.arrival = 0; }
     if (hero.x > 32.5 && hero.facing > 0 && state.spread < 9) turnTo(state.spread + 1);
@@ -644,6 +658,19 @@ function step(dt) {
     hero.x = THREE.MathUtils.clamp(hero.x, -35, 35);
   }
   applyMood(dt); updateCamera(dt);
+  SND.listen(userC.zoom, camera.position.x);
+}
+// a footstep each time a walker's foot comes down (the run frame changes)
+const feet = new Map();
+function footsteps() {
+  const city = CITIES[state.spread - 1], wet = city && city.id === 'london' && SND.isRaining();
+  const surface = wet ? 'water' : 'path';
+  [hero, ...family].forEach((w, who) => {
+    if (!w || (who && !w.sprite.root.visible)) return;
+    const f = Math.floor(w.walked / w.step);
+    if (w.moving && feet.has(w) && f !== feet.get(w)) SND.step(surface, f % 2, w.x, who);
+    feet.set(w, f);
+  });
 }
 // adaptive resolution: over each second, a slow average frame lowers the resolution a step; a steady 60 fps lets it climb
 // back slowly (never right after a drop)
@@ -681,7 +708,7 @@ async function boot() {
   coverFace.material = flatMat(coverC, PW + OV, PD + OV * 2, Math.PI);
   deskProps();
   const p0 = printsFor(0); setPrint(Lh.top, p0.L); setPrint(R.top, p0.R);
-  state.phase = 'landing'; state.open = 0; updateUI(); applyMood(1);
+  state.phase = 'landing'; state.open = 0; updateUI(); applyMood(1); SND.scene('cover');
   $('loading').classList.add('done');
   const rot = $('rotate'); if (rot) { const gone = () => rot.classList.add('gone'); setTimeout(gone, 9000); addEventListener('pointerdown', () => setTimeout(gone, 2500), { once: true }); }
   requestAnimationFrame((t) => { last = t; frame(t); });
@@ -699,7 +726,7 @@ async function boot() {
 boot().catch((e) => { console.error(e); $('loading').textContent = 'Something tore: ' + e.message; });
 
 window.__papercraft = {
-  state, spreads, renderer, post, bake: B, quality: () => ({ pixelRatio, PHONE, PR_MIN, PR_MAX }), hero: () => hero, family: () => ({ fam, family }), camera, scene, view: { userT, userC, userZoom, userTurn, userReset },
+  state, spreads, renderer, post, bake: B, sound: SND, quality: () => ({ pixelRatio, PHONE, PR_MIN, PR_MAX }), hero: () => hero, family: () => ({ fam, family }), camera, scene, view: { userT, userC, userZoom, userTurn, userReset },
   step(n = 1) { peeking = false; for (let i = 0; i < n; i++) step(STEP); post.render(simT); },
   open: openBook, close: closeBook, turnTo,
   hold() { post.render(simT); peeking = true; },

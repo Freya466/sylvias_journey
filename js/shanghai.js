@@ -173,7 +173,7 @@ export function buildShanghai(K) {
   let wasUp = false;
   const show = (on) => { lights.forEach((l, i) => { const order = Math.abs(l.p.x + 19.4) / 52; l.at = (on ? 0.3 : 0) + order * 3.4 + (on ? 0 : 0); l.target = on ? 1 : 0.15; }); };
   const lightShow = () => { if (!K.isUp()) return; lights.forEach((l) => { l.cur = 0.1; }); show(true); K.bursts.spawn(pearl.world(0, 11.4, 0.4), { count: 24, colors: [C.pearl, '#fff0f8', C.gold], speed: [0.8, 1.7] }); };
-  for (const l of lights) K.delight(l.p, lightShow);
+  for (const l of lights) K.delight(l.p, lightShow, 'sparkle');
   K.onStep((t, dt) => {
     const up = K.isUp() && lights[0].p.h.p > 0.95;
     if (up && !wasUp) { lights.forEach((l) => { l.cur = 0; }); show(true); }
@@ -192,7 +192,7 @@ export function buildShanghai(K) {
     const f = pop(side, card(...ferry(col), { seed: sd, ppu: 46, glow: 1.6 }), { x: x0, z: -9.9, layer: 7.1, size: 0.3 });
     K.glowing(f);
     let u = rnd() * 10, v = 1;
-    K.delight(f, (p) => { v = 3; K.bursts.spawn(p.world(0, 2.0, 0.2), { count: 10, colors: ['#f2eef0', C.gold], speed: [0.4, 0.9] }); });
+    K.delight(f, (p) => { v = 3; K.bursts.spawn(p.world(0, 2.0, 0.2), { count: 10, colors: ['#f2eef0', C.gold], speed: [0.4, 0.9] }); }, 'boat');
     K.onStep((t, dt) => { if (f.h.p < 0.95 || !K.isUp()) return; v += (1 - v) * dt * 0.5; u += dt * v; const k = (u % 40) / 40, tri = k < 0.5 ? k * 2 : 2 - k * 2, e = tri * tri * (3 - 2 * tri);
       f.h.group.position.x = lo + (hi - lo) * e; f.node.scale.x = k < 0.5 ? 1 : -1; f.h.group.position.y = f.base + 0.45 + Math.sin(t * 1.2 + x0) * 0.04; });
   }
@@ -207,7 +207,7 @@ export function buildShanghai(K) {
     ['gate', 18.6, {}, 971], ['shik', 22.4, { w: 3.4, shop: '小笼包', awn: C.red }, 973], ['mall', 26.8, { w: 4.8, sign: '商场', neon: '#60c8e8', col: '#c0c8d8' }, 975], ['shik', 30.6, { w: 2.6, h: 5.4 }, 977]]) {
     const pc = kind === 'mall' ? mall(P2.rng(sd), o) : kind === 'gate' ? laneGate() : shikumen(P2.rng(sd), { ...o, roof: roofFor(x) });
     const p = pop(R, card(...pc, { seed: sd, ppu: 32, glow: 1.4 }), { x, z: -6.6, layer: 5.8 }); K.glowing(p); shops.push(p);
-    K.delight(p, (q) => { q.flare(1.6); K.bursts.spawn(q.world(0, 3.0, 0.4), { count: 10, colors: [C.gold, '#fff4d8', C.red], speed: [0.4, 0.9] }); });
+    K.delight(p, (q) => { q.flare(1.6); K.bursts.spawn(q.world(0, 3.0, 0.4), { count: 10, colors: [C.gold, '#fff4d8', C.red], speed: [0.4, 0.9] }); }, 'lantern');
   }
   // lanterns swaying, lamps, the steamer stall puffing steam
   const lanterns = [];
@@ -217,7 +217,7 @@ export function buildShanghai(K) {
   for (const [side, x, z] of [[L, -23.4, -1.4], [L, -10.0, -1.4], [R, 9.4, -1.2], [R, 24.6, -1.2]]) K.glowing(pop(side, card(...lamp(), { seed: Math.round(x * 13) & 255, ppu: 60, glow: 1.2 }), { x, z, layer: 2.6, size: 0.25 }));
   const st = pop(R, card(...steamerStall(), { seed: 981, ppu: 60, glow: 1.4 }), { x: 20.4, z: -2.6, layer: 3.4, size: 0.3 }); K.glowing(st);
   let steam = 0;
-  K.delight(st, (p) => { K.bursts.spawn(p.world(0, 2.8, 0.2), { count: 22, colors: ['#f6f2f4', '#e8e4ea'], speed: [0.3, 0.8], upBoost: 1.2 }); });
+  K.delight(st, (p) => { K.bursts.spawn(p.world(0, 2.8, 0.2), { count: 22, colors: ['#f6f2f4', '#e8e4ea'], speed: [0.3, 0.8], upBoost: 1.2 }); }, 'yum');
   K.onStep((t, dt) => { if (!K.isUp() || st.h.p < 0.95) return; steam -= dt; if (steam <= 0) { steam = 0.9; K.bursts.spawn(st.world((rnd() - 0.5) * 0.6, 2.7, 0.2), { count: 3, colors: ['#f6f2f4', '#e8e4ea'], speed: [0.15, 0.35], upBoost: 1.0 }); } });
   // people, trees, the kerb
   for (const [side, x, z, i] of [[L, -30.6, -2.4, 3], [L, -25.0, -1.8, 6], [L, -20.6, -3.0, 1], [L, -14.6, -1.6, 4], [L, -8.6, -2.8, 2], [L, -2.8, -1.4, 7],

@@ -175,7 +175,7 @@ export function buildParis(K) {
   const tw = pop(L, card(ef.pts, ef.paint, { seed: 511, ppu: 30, holes: ef.holes, glow: 1.0 }), { x: -19.0, z: -11.2, layer: 8.0, size: 0.9 });
   tw.node.scale.setScalar(1.18);
   let sparkle = 0;
-  K.delight(tw, () => { if (K.isUp()) sparkle = 4.0; });
+  K.delight(tw, () => { if (K.isUp()) sparkle = 4.0; }, 'sparkle');
   K.onStep((t, dt) => {
     if (!K.isUp()) { sparkle = 0; return; }
     const auto = (t % 40) < 0.02;                                   // it sparkles on its own now and then, like the hourly show
@@ -189,7 +189,7 @@ export function buildParis(K) {
   pop(L, card(...seine(31.2, 1.6), { seed: 513 }), { x: -16.2, z: -9.0, layer: 7.0 });
   const bt = pop(L, card(...riverBoat(), { seed: 515, ppu: 40 }), { x: -12, z: -8.6, layer: 7.1, size: 0.3 });
   let bu = 0.3, bv = 1;
-  K.delight(bt, (p) => { bv = 2.6; K.bursts.spawn(p.world(-3, 1.6, 0.2), { count: 10, colors: ['#f2ede4', C.riverL], speed: [0.4, 0.9] }); });
+  K.delight(bt, (p) => { bv = 2.6; K.bursts.spawn(p.world(-3, 1.6, 0.2), { count: 10, colors: ['#f2ede4', C.riverL], speed: [0.4, 0.9] }); }, 'boat');
   K.onStep((t, dt) => {
     if (bt.h.p < 0.95 || !K.isUp()) return;
     bv += (1 - bv) * dt * 0.5; bu += dt * bv;
@@ -203,7 +203,7 @@ export function buildParis(K) {
     const open = pop(L, card(...stall(true, P2.rng(sd)), { seed: sd + 1, ppu: 60 }), { x, z: -7.65, layer: 6.65, size: 0.25 });
     let isOpen = x === -25.6 || x === -9.2;                                                     // two are open to begin with
     const flip = () => { if (!K.isUp()) return; isOpen = !isOpen; K.bursts.spawn(open.world(0, 2.2, 0.2), { count: 8, colors: ['#f2ece0', '#b0503e', '#5d7fa6'], speed: [0.3, 0.7], upBoost: 0.4 }); };
-    K.delight(shut, flip); K.delight(open, flip);
+    K.delight(shut, flip, 'creak'); K.delight(open, flip, 'creak');
     K.onStep(() => {
       const up = K.isUp() && shut.h.p > 0.9;
       if (!up && open.h.open !== 0) open.h.set(0, 0);
@@ -229,11 +229,11 @@ export function buildParis(K) {
   const macs = mcols.map((c, k) => pop(R, card(...macaron(k, c), { seed: 580 + k, ppu: 80 }), { x: 13.4, z: -4.58 + k * 0.005, layer: 4.61 + k * 0.01, size: 0.2 }));
   let mcount = 2;
   const stack = () => { if (!K.isUp()) return; mcount += 1; if (mcount > macs.length) { mcount = 1; K.bursts.spawn(ms.world(0, 4.6, 0.3), { count: 26, colors: mcols, speed: [0.8, 1.7], upBoost: 0.5 }); } };
-  for (const p of [front[12.6], ms, ...macs]) K.delight(p, stack);
+  for (const p of [front[12.6], ms, ...macs]) K.delight(p, stack, 'yum');
   K.onStep(() => { if (!K.isUp()) mcount = 2; macs.forEach((s, k) => { const on = k < mcount; if (!on && s.h.open !== 0) s.h.set(0, 0); if (on && K.isUp() && s.h.open !== 1 && ms.h.p > 0.9) s.h.set(1, 0); s.node.visible = on || s.h.p > 0.03; }); });
   // the boulangerie and the café: a click puffs flour / steam
-  K.delight(front[17.4], (p) => K.bursts.spawn(p.world(0, 1.2, 0.4), { count: 14, colors: ['#f6efe4', '#e8d0a0'], speed: [0.4, 0.9], upBoost: 0.6 }));
-  K.delight(front[3.0], (p) => K.bursts.spawn(p.world(0, 1.4, 0.4), { count: 12, colors: ['#f6efe4', '#8e2a3a'], speed: [0.4, 0.9], upBoost: 0.6 }));
+  K.delight(front[17.4], (p) => K.bursts.spawn(p.world(0, 1.2, 0.4), { count: 14, colors: ['#f6efe4', '#e8d0a0'], speed: [0.4, 0.9], upBoost: 0.6 }), 'yum');
+  K.delight(front[3.0], (p) => K.bursts.spawn(p.world(0, 1.4, 0.4), { count: 12, colors: ['#f6efe4', '#8e2a3a'], speed: [0.4, 0.9], upBoost: 0.6 }), 'yum');
   // café tables, a flower cart, lamps, people, plane trees
   for (const [x, col] of [[1.8, '#8e2a3a'], [4.6, '#f4efe4'], [25.8, '#3f5e4a'], [28.6, '#f4efe4']])
     pop(R, card(...cafeTable(col), { seed: Math.round(x * 9) & 255, ppu: 60 }), { x, z: -3.6, layer: 3, size: 0.3, sway: 0.2 });
@@ -253,7 +253,7 @@ export function buildParis(K) {
     const b = pop(side, card(...pigeon(rnd() < 0.7 ? '#9a9ea6' : '#b8b2aa'), { seed: 620 + i, ppu: 120 }), { x, z, layer: 1.2, size: 0.08 });
     if (rnd() < 0.5) b.node.scale.x = -1;
     const ph = rnd() * 6; let fly = 0;
-    K.delight(b, () => { if (fly <= 0) fly = 1; });
+    K.delight(b, () => { if (fly <= 0) fly = 1; }, 'birds');
     K.onStep((t, dt) => { let y = b.base; if (fly > 0) { fly = Math.max(0, fly - dt * 0.4); const a = Math.sin((1 - fly) * Math.PI); y += a * 3.4; b.node.rotation.z = Math.sin(t * 30) * 0.25 * a; } else { y += Math.max(0, Math.sin(t * 3 + ph)) * 0.04; b.node.rotation.z = Math.sin(t * 2.2 + ph) > 0.9 ? 0.25 : 0; } b.h.group.position.y = y; });
   }
   // traffic in Paris colours on both pages

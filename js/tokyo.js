@@ -264,7 +264,7 @@ export function buildTokyo(K) {
   pop(R, layered(skyline(rnd), { seed: 13 }), { x: 16, z: -10.9, layer: 7.5, size: 0.9 });
   const tw = tower();
   const tt = pop(R, card(tw.pts, tw.paint, { seed: 21, ppu: 40, holes: tw.holes, glow: 0 }), { x: 12.5, z: -10.2, layer: 7, size: 0.9 });
-  K.delight(tt, (p) => { K.bursts.spawn(p.world(0, 15, 0.4), { count: 30, colors: ['#e0602e', '#f4efe6', '#f6c6d2'], speed: [1.2, 2.4] }); });
+  K.delight(tt, (p) => { K.bursts.spawn(p.world(0, 15, 0.4), { count: 30, colors: ['#e0602e', '#f4efe6', '#f6c6d2'], speed: [1.2, 2.4] }); }, 'sparkle');
   pop(L, card(...apartment(rnd, { h: 11.0, body: '#e4dcd2' }), { seed: 31 }), { x: -27.2, z: -9.6, layer: 6.5 });
   pop(L, card(...apartment(rnd, { h: 12.4, w: 5.6, glass: true, top: 'mast' }), { seed: 33 }), { x: -4.6, z: -9.6, layer: 6.5 });
   pop(R, card(...apartment(rnd, { h: 12.0, body: '#d9cfc6' }), { seed: 35 }), { x: 27.0, z: -9.6, layer: 6.5 });
@@ -279,7 +279,7 @@ export function buildTokyo(K) {
     pop(side, card(...viaduct(30), { seed: 41 + side }), { x: cx, z: -7.6, layer: 5 });
     const tr = pop(side, card(...train(3), { seed: 45 + side, ppu: 40 }), { x: lo, z: -8.0, layer: 5.5 });
     let speed = 1;
-    K.delight(tr, (p) => { speed = 2.4; K.bursts.spawn(p.world(0, 5.4, 0.3), { count: 14, colors: ['#f4efe6', '#d8d6d0'], speed: [0.6, 1.2] }); });
+    K.delight(tr, (p) => { speed = 2.4; K.bursts.spawn(p.world(0, 5.4, 0.3), { count: 14, colors: ['#f4efe6', '#d8d6d0'], speed: [0.6, 1.2] }); }, 'train');
     let u = ph;
     K.onStep((t, dt) => {
       if (tr.h.p < 0.95) return;
@@ -291,7 +291,7 @@ export function buildTokyo(K) {
   // the shrine on the left, shops and the crossing on the right
   const sh = pop(L, card(...shrineHall(), { seed: 51 }), { x: -15.0, z: -5.6, layer: 4.5 });
   const tg = pop(L, card(...torii(), { seed: 53 }), { x: -15.0, z: -3.0, layer: 4 });
-  for (const p of [sh, tg]) K.delight(p, (q) => K.bursts.spawn(q.world(0, 5, 0.4), { count: 22, colors: ['#f2b8c6', '#fbdfe6', '#df8fa6'], speed: [0.8, 1.8], upBoost: 0.6 }));
+  for (const p of [sh, tg]) K.delight(p, (q) => K.bursts.spawn(q.world(0, 5, 0.4), { count: 22, colors: ['#f2b8c6', '#fbdfe6', '#df8fa6'], speed: [0.8, 1.8], upBoost: 0.6 }), 'bell');
   pop(L, card(...lantern(), { seed: 55, ppu: 60 }), { x: -19.4, z: -1.6, layer: 2.5, size: 0.2 });
   pop(L, card(...lantern(), { seed: 57, ppu: 60 }), { x: -10.6, z: -1.6, layer: 2.5, size: 0.2 });
   pop(R, card(...shops(), { seed: 61 }), { x: 19.0, z: -4.4, layer: 4 });
@@ -312,7 +312,7 @@ export function buildTokyo(K) {
   // sakura, shedding petals
   for (const [side, x, z, s] of [[L, -25.8, -1.4, 71], [L, -4.2, -1.0, 73], [R, 4.6, -1.6, 75], [R, 29.0, -0.6, 77]]) {
     const t = pop(side, cross(...sakura(P2.rng(s)), { seed: s }), { x, z, layer: 3, size: 0.5, sway: 0.4 });
-    K.delight(t, (p) => K.bursts.spawn(p.world(0, 4.4, 0), { count: 30, colors: ['#f6c6d2', '#fbdfe6', '#f2b0c2'], speed: [0.6, 1.4], upBoost: 0.3 }));
+    K.delight(t, (p) => K.bursts.spawn(p.world(0, 4.4, 0), { count: 30, colors: ['#f6c6d2', '#fbdfe6', '#f2b0c2'], speed: [0.6, 1.4], upBoost: 0.3 }), 'leaves');
   }
   // the scramble crossing: walkers wait at the kerbs, cross when the signal turns green
   const walkers = [];
@@ -325,7 +325,7 @@ export function buildTokyo(K) {
   pop(L, card(...person(rnd, 11), { seed: 99, ppu: 56 }), { x: -7.4, z: 0.3, layer: 2, size: 0.3 });   // waiting at the left crossing
   let phase = 'wait', clock = 4;
   const go = () => { phase = 'walk'; clock = 7; for (const k of walkers) k.t = 0; };
-  for (const s of [sig, sig2]) K.delight(s, () => { if (phase === 'wait') go(); });
+  for (const s of [sig, sig2]) K.delight(s, () => { if (phase === 'wait') go(); }, 'crossing');
   K.onStep((t, dt) => {
     if (sig.h.p < 0.95) return;
     clock -= dt;

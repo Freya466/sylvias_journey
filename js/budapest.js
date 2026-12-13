@@ -299,20 +299,20 @@ export function buildBudapest(K) {
   pop(R, layered(pestRoofs(rnd), { seed: 13 }), { x: 16, z: -11.2, layer: 7.8, size: 0.9 });
   const cs = pop(L, card(...castle(), { seed: 21, ppu: 40 }), { x: -22.4, z: -10.6, layer: 7.5, size: 0.9 });
   const mc = pop(L, card(...matthias(), { seed: 23, ppu: 40 }), { x: -8.6, z: -10.5, layer: 7.4, size: 0.9 });
-  K.delight(mc, (p) => K.bursts.spawn(p.world(0, 7, 0.4), { count: 26, colors: ['#e0a24a', '#5f8a6a', '#f1e6cc', '#b85a3c'], speed: [0.9, 1.9] }));
-  K.delight(cs, (p) => K.bursts.spawn(p.world(0, 9, 0.4), { count: 18, colors: ['#7fa294', '#f3ecdc'], speed: [0.8, 1.6] }));
+  K.delight(mc, (p) => K.bursts.spawn(p.world(0, 7, 0.4), { count: 26, colors: ['#e0a24a', '#5f8a6a', '#f1e6cc', '#b85a3c'], speed: [0.9, 1.9] }), 'bell');
+  K.delight(cs, (p) => K.bursts.spawn(p.world(0, 9, 0.4), { count: 18, colors: ['#7fa294', '#f3ecdc'], speed: [0.8, 1.6] }), 'sparkle');
   // the Parliament: seven slices side by side; a click sends a wave of light along its windows
   const slices = [];
   for (let i = 0; i < PARL_CUTS.length - 1; i++) { const s = parliamentSlice(i); slices.push(pop(R, card(s.pts, s.paint, { seed: 31 + i, ppu: 40, glow: 0.06 }), { x: 14.4 + s.cx, z: -10.3, layer: 7.3, size: 0.9 })); }
   let wave = -1;
   const startWave = () => { wave = 0; };
-  for (const p of slices) K.delight(p, startWave);
+  for (const p of slices) K.delight(p, startWave, 'sparkle');
   // the river across both pages, boats drifting on it (each stays on its page)
   for (const s of [L, R]) { pop(s, card(...river(31.4), { seed: 41 + s }), { x: s * 16, z: -8.9, layer: 6.6 }); }
   const boats = [[L, -27, -6, '#2e4a6a', 0], [R, 5, 27, '#7a4a3a', 0.45]].map(([s, lo, hi, col, ph]) => {
     const b = pop(s, card(...boat(col), { seed: 45 + s, ppu: 46 }), { x: lo, z: -8.45, layer: 6.7, size: 0.3 });
     let u = ph * 40, v = 1;
-    K.delight(b, () => { v = 3; });
+    K.delight(b, () => { v = 3; }, 'boat');
     K.onStep((t, dt) => { if (b.h.p < 0.95) return; v += (1 - v) * dt * 0.4; u += dt * v; const k = (u % 40) / 40, tri = k < 0.5 ? k * 2 : 2 - k * 2, e = tri * tri * (3 - 2 * tri);
       b.h.group.position.x = lo + (hi - lo) * e; b.h.group.position.y = b.base + Math.sin(t * 1.6 + ph * 9) * 0.04; });
     return b;
@@ -322,10 +322,10 @@ export function buildBudapest(K) {
   // the Chain Bridge
   const cb = chainBridge();
   const br = pop(L, card(cb.pts, cb.paint, { seed: 51, ppu: 36, holes: cb.holes }), { x: -16.4, z: -7.5, layer: 6.2, size: 0.9 });
-  K.delight(br, (p) => K.bursts.spawn(p.world(0, 5.6, 0.4), { count: 24, colors: ['#f6e4b0', '#f4efe4', '#9cbcc0'], speed: [0.8, 1.8] }));
+  K.delight(br, (p) => K.bursts.spawn(p.world(0, 5.6, 0.4), { count: 24, colors: ['#f6e4b0', '#f4efe4', '#9cbcc0'], speed: [0.8, 1.8] }), 'sparkle');
   // the Basilica over the right-hand houses
   const bs = pop(R, card(...basilica(), { seed: 55, ppu: 40 }), { x: 26.9, z: -6.6, layer: 5.4, size: 0.9 });
-  K.delight(bs, (p) => K.bursts.spawn(p.world(0, 10.5, 0.4), { count: 26, colors: ['#c9a44a', '#7fa294', '#f3ecdc'], speed: [1.0, 2.0] }));
+  K.delight(bs, (p) => K.bursts.spawn(p.world(0, 10.5, 0.4), { count: 26, colors: ['#c9a44a', '#7fa294', '#f3ecdc'], speed: [1.0, 2.0] }), 'bell');
   // the packed middle row: pastel houses and coffee shops (gaps in front of the bridge's towers and the dome)
   const H = (o, sd) => card(...townhouse(P2.rng(sd), o), { seed: sd });
   for (const [side, x, o, sd] of [
@@ -347,7 +347,7 @@ export function buildBudapest(K) {
     [R, 1.8, -0.6, 'round', 141], [R, 8.4, -0.8, 'chestnut', 143], [R, 20.2, -0.6, 'chestnut', 145], [R, 25.8, -0.8, 'round', 147], [R, 30.4, -0.6, 'chestnut', 149]]) {
     const r = P2.rng(sd), tr = kind === 'chestnut' ? chestnut(r, { h: 4.4 + r() * 0.8, r: 1.4 + r() * 0.35 }) : roundTree(r, { col: '#7d9156', h: 4.0 + r() * 0.8, r: 1.2 + r() * 0.35 });
     const t = pop(side, cross(...tr, { seed: sd }), { x, z, layer: 2.8, size: 0.45, sway: 0.35 });
-    if (kind === 'chestnut') K.delight(t, (p) => K.bursts.spawn(p.world(0, 4.4, 0), { count: 22, colors: ['#f6efe2', '#f2d8d0', '#9fb06a'], speed: [0.6, 1.4], upBoost: 0.3 }));
+    if (kind === 'chestnut') K.delight(t, (p) => K.bursts.spawn(p.world(0, 4.4, 0), { count: 22, colors: ['#f6efe2', '#f2d8d0', '#9fb06a'], speed: [0.6, 1.4], upBoost: 0.3 }), 'leaves');
   }
   // people: café guests, strollers
   for (const [side, x, z, i] of [[L, -26.8, -1.2, 1], [L, -18.0, -1.6, 2], [L, -8.8, -1.4, 4], [L, -3.6, -1.6, 5], [R, 6.2, -1.4, 0], [R, 12.4, -1.6, 3], [R, 17.0, -1.2, 6], [R, 22.0, -1.4, 7], [R, 28.4, -1.2, 8]])
@@ -355,7 +355,7 @@ export function buildBudapest(K) {
   // the yellow tram on the right page's rails; a click rings it and it hurries
   const tr = pop(R, card(...tram(), { seed: 61, ppu: 40 }), { x: 6, z: 1.55, layer: 2.4, size: 0.3 });
   let tv = 1, tu = 0;
-  K.delight(tr, (p) => { tv = 2.6; K.bursts.spawn(p.world(0, 3.6, 0.3), { count: 14, colors: ['#f0c23e', '#f6efe0'], speed: [0.6, 1.3] }); });
+  K.delight(tr, (p) => { tv = 2.6; K.bursts.spawn(p.world(0, 3.6, 0.3), { count: 14, colors: ['#f0c23e', '#f6efe0'], speed: [0.6, 1.3] }); }, 'tram');
   K.onStep((t, dt) => {
     if (tr.h.p < 0.95 || !K.isUp()) return;
     tv += (1 - tv) * dt * 0.5; tu += dt * tv;

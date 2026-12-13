@@ -26,6 +26,11 @@ both free).
   her to any city she revisits and carry the same things she does (except the cat).
 - **Move the camera.** Drag to turn the view, use the mouse wheel or pinch to zoom, or use the + / − / ⟲ buttons
   (⟲ or R resets). Zoomed in on a city, the view follows Sylvia.
+- **Listen.** A soft felt-piano tune plays throughout and changes with every city: a waltz in Budapest and Vienna,
+  harp in Tokyo and Dubrovnik, a slow minor key in the London rain. Each city has its own sounds (birds, the river or
+  the sea, trams, church bells, horse hooves, rain, a ferry horn), and the pages, footsteps, stamps and things you
+  click make paper sounds of their own. Once the family joins, the music grows fuller. The speaker button (above the
+  zoom buttons) switches between all sound, music off, and silent.
 - **Close and reopen.** Closing the book keeps your place: it reopens on the same city with everyone where they stood.
   **Start Again!** (bottom left) clears the passport and starts from the beginning.
 
@@ -60,7 +65,9 @@ with it.
   iPad or a PC with a dedicated graphics card. That's expected.
 - **Progress lasts only while the page is open.** Closing the book keeps your place, but reloading or closing the
   browser tab starts the journey over.
-- **There's no sound.**
+- **Sound starts with your first tap or click.** Browsers don't allow sound before that. Every sound is generated in
+  the browser, so there are no audio files to download. On an iPhone, web pages are silent while the ring/silent
+  switch is set to silent. The sound choice (all, music off, silent) is remembered in that browser.
 - **The textures are pre-drawn.** The paper art for every piece lives in `baked/` as image files. If you change any city,
   prop or piece in the code, the textures must be re-drawn with the bake tool (`tools/bake.py` in the project folder)
   before uploading. If you forget, the page still shows the right pieces, but draws the changed ones itself, which is
@@ -75,6 +82,11 @@ with it.
 - The papercraft kit (`lib/paperkit-*.js`, `lib/paper-*.js`) for the cut-paper look.
 
 ## Updates
+
+**Sound** (added)
+
+- Generated felt-piano music with a variation for every city, a fuller arrangement once the family joins, ambience
+  for each city, sounds for every page turn, footstep and clickable thing, and a speaker button.
 
 **Possible future updates**
 
