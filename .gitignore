@@ -1,0 +1,10 @@
+# Junk files that operating systems and editors leave behind. Everything else in this folder is part of the site.
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.swp
+*~
+.vscode/
+.idea/
+__pycache__/

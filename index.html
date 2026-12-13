@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#bfd3dc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="Sylvia’s Journey: a paper pop-up travel book across nine cities.">
+<title>Sylvia’s Journey</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./css/site.css">
+<script type="importmap">{ "imports": { "three": "./lib/three/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="view" aria-label="A pop-up travel book"></canvas>
+
+<!-- every control sits on one layer, scaled with the window, so the page keeps its proportions at any size or zoom -->
+<div id="ui">
+<!-- the passport: closed while the book is closed, opens with it, fills with stamps -->
+<div id="passport" class="passport" role="button" tabindex="0" aria-label="Passport: click to enlarge">
+  <div class="pp-inside">
+    <div class="pp-head">Visas · Entries</div>
+    <div class="pp-grid" id="pp-grid"></div>
+  </div>
+  <div class="pp-cover">
+    <div class="pp-cover-front">
+      <div class="pp-crest"></div>
+      <div class="pp-title">PASSPORT</div>
+      <div class="pp-sub">The Paper Passport</div>
+    </div>
+    <div class="pp-cover-back"></div>
+  </div>
+</div>
+
+<div id="caption" class="caption" aria-live="polite"></div>
+
+<nav class="turns" aria-label="Turn pages">
+  <button id="prev" class="tab prev" aria-label="Previous page">‹</button>
+  <button id="next" class="tab next" aria-label="Next page">›</button>
+</nav>
+<button id="close" class="tag close" hidden>Close the book</button>
+<div class="viewctl" role="group" aria-label="View">
+  <button id="zin" title="Zoom in (+)" aria-label="Zoom in">+</button>
+  <button id="zout" title="Zoom out (−)" aria-label="Zoom out">−</button>
+  <button id="zreset" title="Reset the view (R)" aria-label="Reset the view">⟲</button>
+</div>
+<button id="again" class="again" title="Clear the passport and start from the beginning">Start Again!</button>
+
+<div id="hint" class="hint">Click the book to open it</div>
+<div id="rotate" class="rotate" role="note">Turn your phone sideways to see the whole spread</div>
+</div>
+<div id="loading" class="loading">Cutting the paper…</div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+# Sylvia’s Journey
+
+A 3D paper pop-up travel book that runs in your browser. A closed book lies on a pale blue desk. Open it, and each page
+turn raises a new city out of the paper, tall pieces first. Sylvia, the traveller, walks along each city's sidewalk
+from sunrise in Tainan to the blue hour in Shanghai. A passport in the corner collects a stamp for every city she
+reaches.
+
+![The closed book on the desk](screenshots/cover.jpg)
+
+**Want to put it online?** See [DEPLOY.md](DEPLOY.md) for step-by-step instructions (GitHub Pages or Cloudflare Pages,
+both free).
+
+## What you can do
+
+- **Open the book.** Click (or tap) the cover. It opens onto a route map of all nine cities.
+- **Travel.** Click a city's pop-up flag on the map, use the ‹ › tabs at the sides, or simply walk Sylvia off the edge
+  of a page to turn to the next city.
+- **Walk.** Use ← → or A / D, or click the sidewalk to send her there.
+- **Play with the city.** Most pieces respond to a click: bridges lift, clocks chime, rain starts and stops, windows
+  light up.
+- **Collect stamps.** Each city stamps the passport when she arrives. Click the passport to enlarge it, and click a
+  collected stamp to travel straight back to that city.
+- **Meet the family.** In Shanghai, her husband, daughter, son and their grey cat join her. From then on they follow
+  her to any city she revisits and carry the same things she does (except the cat).
+- **Move the camera.** Drag to turn the view, use the mouse wheel or pinch to zoom, or use the + / − / ⟲ buttons
+  (⟲ or R resets). Zoomed in on a city, the view follows Sylvia.
+- **Close and reopen.** Closing the book keeps your place: it reopens on the same city with everyone where they stood.
+  **Start Again!** (bottom left) clears the passport and starts from the beginning.
+
+The nine cities, in order: Tainan, Tokyo, Budapest, Vienna, Dubrovnik, Milan, Paris, London, Shanghai.
+
+![London, with Big Ben, the London Eye and Tower Bridge](screenshots/london-spread.jpg)
+
+![Sylvia and her family under red umbrellas in the London rain](screenshots/family-in-the-rain.jpg)
+
+## Devices and browsers
+
+| Device | Browser | Notes |
+|---|---|---|
+| PC / Mac | Chrome, Edge, Safari 16.4+ | Mouse and keyboard. Firefox should work but hasn't been tested. |
+| iPad | Safari (iPadOS 16.4+) | Touch: tap, drag, pinch. Full-size textures. |
+| iPhone | Safari (iOS 16.4+) | Touch. Half-size textures to save memory. Best held sideways: upright, a city shows about one page and pans with Sylvia. |
+| Android phones and tablets | Chrome | Expected to work like iPhone and iPad, but untested. |
+
+The browser needs WebGL 2, JavaScript modules and import maps. Every current browser has them.
+
+The page fits any window size, screen scaling or browser zoom: the 3D view fills the window, and the controls scale
+with it.
+
+## Good to know
+
+- **It must be served from a web address.** Opening `index.html` straight from your disk (a `file://` address) shows
+  nothing, because browsers block JavaScript modules there. Use the hosted site, or a local web server.
+- **First visit downloads about 10 MB.** The pre-drawn textures load city by city in the background, so the cover
+  appears after a few seconds, and later visits come from the browser cache.
+- **Resolution adapts to the device.** If the frame rate drops, the page draws at a lower resolution until it's smooth
+  again, and climbs back when there's room. On a laptop with built-in graphics, the cities can look softer than on an
+  iPad or a PC with a dedicated graphics card. That's expected.
+- **Progress lasts only while the page is open.** Closing the book keeps your place, but reloading or closing the
+  browser tab starts the journey over.
+- **There's no sound.**
+- **The textures are pre-drawn.** The paper art for every piece lives in `baked/` as image files. If you change any city,
+  prop or piece in the code, the textures must be re-drawn with the bake tool (`tools/bake.py` in the project folder)
+  before uploading. If you forget, the page still shows the right pieces, but draws the changed ones itself, which is
+  slow.
+- **A public repository shows everything.** Free GitHub Pages requires a public repository, so the files, including the
+  name in the passport, can be seen by anyone. [DEPLOY.md](DEPLOY.md) describes a free alternative that keeps the files
+  private.
+
+## Built with
+
+- [three.js](https://threejs.org) r187 (MIT licence), included in `lib/three/`.
+- The papercraft kit (`lib/paperkit-*.js`, `lib/paper-*.js`) for the cut-paper look.
+
+## Updates
+
+**Possible future updates**
+
+- **Quality switch:** a small control to choose between *sharper* (always full resolution, at the cost of frame rate on
+  weaker graphics) and *smoother* (the current adaptive resolution).

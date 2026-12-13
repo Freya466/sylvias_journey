@@ -1,0 +1,91 @@
+/* The Paper Passport: page UI as paper (references/paper-ui.md): matte card, thin warm-brown cut edges,
+   soft warm shadows, cream not white, a dark ink not black. */
+:root {
+  --ink: #3a2414; --cream: #f6ecd8; --kraft: #c9a77c; --burgundy: #4a736c; --burgundy-d: #355650; --ochre: #d6d2b8; --navy: #26324a;
+  --shadow: 0 1px 0 rgba(90, 50, 20, .25), 0 6px 14px -6px rgba(80, 40, 10, .45);
+}
+html, body { margin: 0; height: 100%; overflow: hidden; background: #bfd3dc; font-family: Georgia, 'Times New Roman', serif; color: var(--ink);
+  overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+#view { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; cursor: pointer; }
+/* the control layer: laid out at a reference size and scaled (--ui, set from the window size), inside the safe area */
+#ui { --ui: 1; --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
+  position: fixed; left: var(--sl); top: var(--st); width: calc((100vw - var(--sl) - var(--sr)) / var(--ui)); height: calc((100vh - var(--st) - var(--sb)) / var(--ui));
+  transform: scale(var(--ui)); transform-origin: 0 0; pointer-events: none; z-index: 4; }
+@supports (height: 100dvh) { #ui { height: calc((100dvh - var(--st) - var(--sb)) / var(--ui)); } }
+#ui button, #ui .passport { pointer-events: auto; touch-action: manipulation; }
+#ui > * { position: absolute; }
+
+/* ---- passport ------------------------------------------------------------------------------------------------ */
+.passport { position: absolute; left: 136px; top: 18px; width: 116px; height: 156px; perspective: 900px; cursor: pointer;
+  transform-origin: -118px 0; transition: transform .55s cubic-bezier(.3, 1.4, .5, 1); z-index: 5; outline: none; }
+.passport.big { transform: scale(2.1); }
+.pp-inside, .pp-cover-front, .pp-cover-back { position: absolute; inset: 0; border-radius: 3px 7px 7px 3px; box-shadow: var(--shadow); }
+.pp-inside { background: #e6ebe8 repeating-linear-gradient(0deg, rgba(70, 90, 120, .08) 0 1px, transparent 1px 6px);
+  border: 1px solid #6a7a8c; box-sizing: border-box; padding: 7px 6px; }
+.pp-head { font: italic 9px/1 Georgia, serif; letter-spacing: .08em; text-align: center; color: #4a5a72; margin-bottom: 5px; }
+.pp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.pp-slot { aspect-ratio: 1; border: 1px dashed rgba(70, 90, 120, .35); border-radius: 50%; display: grid; place-items: center; }
+.pp-slot svg { width: 118%; height: 118%; opacity: 0; transform: translateY(-14px) rotate(var(--rot, -8deg)); }
+.pp-slot.stamped { cursor: pointer; }
+.pp-slot.stamped:hover svg { filter: drop-shadow(0 0 2px rgba(38, 50, 74, .5)); }
+.pp-slot.stamped svg { opacity: .9; transform: rotate(var(--rot, -8deg)); animation: thunk .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes thunk { 0% { opacity: 0; transform: translateY(-16px) rotate(var(--rot)); } 55% { opacity: .95; transform: translateY(1px) rotate(var(--rot)); }
+  100% { opacity: .9; transform: translateY(0) rotate(var(--rot)); } }
+.pp-cover { position: absolute; inset: 0; transform-origin: left center; transform-style: preserve-3d;
+  transition: transform 1.3s cubic-bezier(.45, 1.25, .5, 1); }
+.passport.open .pp-cover { transform: rotateY(-178deg); }
+.pp-cover-front, .pp-cover-back { backface-visibility: hidden; }
+.pp-cover-front { background: var(--burgundy) radial-gradient(120% 90% at 30% 20%, rgba(255, 220, 180, .14), transparent 60%);
+  border: 1px solid var(--burgundy-d); color: var(--ochre); text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; }
+.pp-crest { width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--ochre); position: relative; }
+.pp-crest::before { content: ''; position: absolute; inset: 9px; border-radius: 50%; border: 1.5px solid var(--ochre);
+  background: repeating-linear-gradient(90deg, transparent 0 7px, rgba(201, 154, 69, .9) 7px 8.5px); }
+.pp-crest::after { content: ''; position: absolute; left: 50%; top: 50%; width: 30px; height: 1.5px; background: var(--ochre); transform: translate(-50%, -50%); }
+.pp-title { font: bold 11px/1 Georgia, serif; letter-spacing: .22em; }
+.pp-sub { font: italic 8px/1 Georgia, serif; letter-spacing: .05em; opacity: .85; }
+.pp-cover-back { transform: rotateY(180deg); background: #e2e8e6; border: 1px solid #6a7a8c; box-sizing: border-box; padding: 10px 8px;
+  font: 8px/1.5 Georgia, serif; color: #2f3e58; }
+.pp-cover-back b { display: block; font-size: 10px; letter-spacing: .1em; margin-bottom: 4px; color: var(--navy); }
+
+/* ---- city caption and controls ------------------------------------------------------------------------------- */
+.caption { position: absolute; left: 50%; top: 16px; transform: translateX(-50%) rotate(-1deg); background: var(--cream); padding: 7px 18px 8px;
+  box-shadow: var(--shadow); border: 1px solid #b08a5e; font-size: 19px; letter-spacing: .04em; opacity: 0; transition: opacity .6s, transform .6s; pointer-events: none; }
+.caption.show { opacity: 1; transform: translateX(-50%) rotate(-1deg) translateY(0); }
+.caption small { display: block; font: italic 12px/1.2 Georgia, serif; color: #7a5a3a; text-align: center; letter-spacing: .1em; }
+.caption .native { font-family: 'Noto Serif TC', 'Microsoft JhengHei', 'PingFang TC', 'Yu Mincho', serif; margin-right: 8px; }
+.turns .tab { position: absolute; bottom: 50%; width: 40px; height: 64px; border: 1px solid #8a6a48; background: var(--kraft); color: var(--ink);
+  font: 30px/1 Georgia, serif; cursor: pointer; box-shadow: var(--shadow); transition: transform .3s, opacity .4s; opacity: 0; pointer-events: none; }
+.turns .tab.on { opacity: 1; pointer-events: auto; }
+.turns .tab:hover { transform: translateY(-3px); }
+.turns .prev { left: 0; border-radius: 0 8px 8px 0; }
+.turns .next { right: 0; border-radius: 8px 0 0 8px; }
+.tag { position: absolute; right: 64px; bottom: 26px; background: var(--cream); border: 1px solid #8a6a48; padding: 8px 16px; font: italic 15px Georgia, serif;
+  color: var(--ink); box-shadow: var(--shadow); cursor: pointer; transform: rotate(2deg); }
+.viewctl { position: absolute; right: 22px; bottom: 84px; display: flex; flex-direction: column; gap: 6px; z-index: 6; }
+.viewctl button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #6a7a8c; background: #eef0ec; color: var(--navy);
+  font: 18px/1 Georgia, serif; box-shadow: var(--shadow); cursor: pointer; padding: 0; }
+.viewctl button:hover { background: #fff; }
+.again { position: absolute; left: 14px; bottom: 14px; background: #eef0ec; border: 1px solid #6a7a8c; border-radius: 3px; padding: 4px 10px;
+  font: italic 12px Georgia, serif; color: var(--navy); box-shadow: var(--shadow); cursor: pointer; transform: rotate(-1.5deg); z-index: 6; }
+.again:hover { background: #fff; }
+.hint { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); font: italic 15px/1.3 Georgia, serif; color: #3a3430;
+  text-shadow: 0 1px 2px rgba(255,255,255,.6); opacity: .9; pointer-events: none; transition: opacity .8s; white-space: nowrap; }
+.loading { position: fixed; inset: 0; display: grid; place-items: center; font: italic 20px Georgia, serif; color: #4a4440; background: #bfd3dc; transition: opacity .8s; }
+.loading.done { opacity: 0; pointer-events: none; }
+button:focus-visible, .passport:focus-visible { outline: 2px dashed var(--ochre); outline-offset: 3px; }
+.turns { position: absolute; inset: 0; pointer-events: none; }
+.rotate { display: none; left: 50%; bottom: 74px; transform: translateX(-50%) rotate(-1deg); background: var(--cream); border: 1px solid #b08a5e; box-shadow: var(--shadow);
+  padding: 7px 14px; font: italic 15px/1.3 Georgia, serif; color: var(--ink); white-space: nowrap; transition: opacity .8s; }
+.rotate::before { content: '⟲ '; font-style: normal; }
+.rotate.gone { opacity: 0; }
+/* tall, narrow windows (a phone held upright): the caption moves clear of the passport, the hint above the buttons */
+@media (max-aspect-ratio: 1/1) {
+  .caption { left: auto; right: 14px; transform: rotate(-1deg); }
+  .caption.show { transform: rotate(-1deg); }
+  .hint { bottom: 88px; white-space: normal; width: 86%; text-align: center; }
+}
+@media (max-aspect-ratio: 1/1) and (pointer: coarse) { .rotate { display: block; } }
+@media (prefers-reduced-motion: reduce) { .pp-cover, .passport { transition-duration: .01s; } .pp-slot.stamped svg { animation: none; } }
+
+/* the 3D canvas always fills the window in CSS pixels; its drawing buffer is sized by devicePixelRatio */
+canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
