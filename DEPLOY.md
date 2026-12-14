@@ -37,6 +37,9 @@ Netlify Drop (app.netlify.com/drop) works the same way: drag the `site` folder o
 - The paper textures are pre-drawn into `site/baked/`. After changing any city, prop or piece, run
   `python tools/bake.py` (in the project folder, next to `site`; it isn't uploaded) before uploading. If you forget, the book still shows the right pieces, but it loads slowly
   while it draws the changed ones itself.
+- The book keeps itself for offline use (`sw.js`). Code changes reach visitors on their next visit with internet. After
+  re-drawing the textures (or changing anything in `assets/` or `icons/`), also change `VERSION` at the top of `sw.js`,
+  or devices that already saved the book keep the old pictures.
 - Phones get half-size textures automatically. Every device lowers its rendering resolution if the frame rate drops.
 - Opening `index.html` directly from your disk doesn't work: browsers block modules from `file://` pages. Use the hosted
   address, or `tools/test.ps1` locally.

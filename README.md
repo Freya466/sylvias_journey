@@ -31,8 +31,19 @@ both free).
   the sea, trams, church bells, horse hooves, rain, a ferry horn), and the pages, footsteps, stamps and things you
   click make paper sounds of their own. Once the family joins, the music grows fuller. The speaker button (above the
   zoom buttons) switches between all sound, music off, and silent.
-- **Close and reopen.** Closing the book keeps your place: it reopens on the same city with everyone where they stood.
-  **Start Again!** (bottom left) clears the passport and starts from the beginning.
+- **Hunt for treasures.** One small paper treasure hides in every city (a bubble tea in Tainan, a lucky cat in Tokyo, a
+  lost umbrella in London…). The **Treasures** card (top right) counts what you've found and gives a hint for the
+  city you're in; tap its title to fold it away. Tap a treasure to collect it into the passport's **Treasures** page.
+  With **Sparkle hints** on (a switch on the card), an unfound treasure wiggles and sparkles every 20 seconds.
+- **Send a postcard.** The camera button turns the view as it is into a postcard with the city's stamp and the date.
+  Save it, or share it straight from a phone.
+- **Take the guided tour.** **Guided tour** (bottom left) lets Sylvia walk through every city on her own, a little faster
+  than by hand, from wherever she is to her family in Shanghai. Any walk, turn or key press hands control back to you.
+- **Pick up where you left off.** The passport, the treasures, the city she's in and whether her family has joined are
+  saved in the browser, so a reload or a closed tab carries on from there. **Start Again!** (bottom left) clears all of
+  it and starts from the beginning (the sound and picture choices stay).
+- **Keep it offline.** After one full visit, the book works without internet. On a phone or tablet, use *Add to Home
+  Screen* (Safari's share menu, or Chrome's menu) to keep it as an app that opens full screen.
 
 The nine cities, in order: Tainan, Tokyo, Budapest, Vienna, Dubrovnik, Milan, Paris, London, Shanghai.
 
@@ -63,8 +74,10 @@ with it.
 - **Resolution adapts to the device.** If the frame rate drops, the page draws at a lower resolution until it's smooth
   again, and climbs back when there's room. On a laptop with built-in graphics, the cities can look softer than on an
   iPad or a PC with a dedicated graphics card. That's expected.
-- **Progress lasts only while the page is open.** Closing the book keeps your place, but reloading or closing the
-  browser tab starts the journey over.
+- **Progress is saved in that browser only.** It isn't shared between devices or browsers, and private browsing
+  windows forget it when they close. Clearing the browser's site data clears it too.
+- **Offline needs one full visit first.** The book saves itself while it loads every city in the background. After an
+  update, the next visit with internet picks up the new version.
 - **Sound starts with your first tap or click.** Browsers don't allow sound before that. Every sound is generated in
   the browser, so there are no audio files to download. On an iPhone, web pages are silent while the ring/silent
   switch is set to silent. The sound choice (all, music off, silent) is remembered in that browser.
@@ -97,14 +110,13 @@ with it.
   is slow, shadow detail drops first, before resolution.
 - Fixed flickering where people, cars and buildings overlapped, and folded cities showing through during a page turn.
 
-**Possible future updates**
+**Saved progress, offline app, postcards, guided tour and scavenger hunt** (added)
 
-- **Saved progress:** the passport, the current city and where everyone stands survive a reload or a closed tab
-  (Start Again! still clears everything).
-- **Offline app:** installable on phones and tablets, and playable without internet after the first visit (repeat
-  visits also load faster).
-- **Postcards:** a camera button turns the current view into a postcard with the city's stamp, ready to save or share.
-- **Guided tour:** Sylvia walks through all nine cities on her own, a little faster than walking by hand, for showing
-  on a TV or a shop screen.
-- **Scavenger hunt:** small hidden objects themed to each city, collected on a page of the passport. A small window
-  shows how many are left to find, with a short hint for each. (The objects are still to be chosen.)
+- Progress (passport, treasures, current city, the family) survives a reload or a closed tab; **Start Again!** clears it.
+- Works offline after one visit, and installs to a phone's or tablet's home screen as an app.
+- A camera button makes a postcard of the current view with the city's stamp, to save or share.
+- **Guided tour:** Sylvia walks all nine cities on her own, about 30 % faster than by hand.
+- **Scavenger hunt:** nine hidden treasures, a hint card with a count, a Treasures page in the passport and optional
+  sparkle hints.
+- Fixed: people waiting at Tokyo's crossing no longer overlap; in Shanghai the family waves for 5 seconds, or runs to
+  Sylvia as soon as she walks toward them and stops.

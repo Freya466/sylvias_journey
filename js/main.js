@@ -18,6 +18,7 @@ import { buildLondon, groundLondon, redUmbrella, redUmbrellaClosed } from './lon
 import { buildShanghai, groundShanghai } from './shanghai.js';
 import * as B from './bake.js';
 import * as SND from './sound.js';
+import { TREASURES, treasureCard, treasureIcon } from './hunt.js';
 
 // per city: its pop-up builder, its street print, the prop the traveller carries (and where her hand is)
 const BUILD = { tainan: buildTainan, tokyo: buildTokyo, budapest: buildBudapest, vienna: buildVienna, dubrovnik: buildDubrovnik, milan: buildMilan, paris: buildParis, london: buildLondon, shanghai: buildShanghai };
@@ -190,6 +191,12 @@ function cutSpread(i, groups, S) {
     placeholder(K, city);
     S.life.flock({ size: 4, every: 18, cross: 12, height: 3.2, span: 20 });
   }
+  // the city's hidden treasure (cut last, so every baked print before it keeps its place)
+  const tr = TREASURES[city.id];
+  if (tr && !found.has(city.id)) {
+    const p = K.pop(tr.side, K.card(...treasureCard(city.id), { seed: 700 + i, ppu: 64 }), { x: tr.x, z: tr.z, layer: 2.4, size: 0.22 });
+    S.treasure = p; K.delight(p, () => collect(city.id, S), 'sparkle');
+  }
   separateDepths(S);
   S.lids = []; for (const p of S.pieces) slimCards(p.node, S.lids);
   for (const p of S.pieces) p.h.reset(0);
@@ -357,6 +364,7 @@ async function makeFamily() {
     B.end(prevScope);
   }
   familyReady = true;
+  if (wantOpen && state.phase === 'landing') openBook();   // a saved book that opens on her family's page waited for them
 }
 function makeProps(body) {   // one card of every prop, held in this character's hand, all hidden
   const out = {};
@@ -417,19 +425,160 @@ const passport = $('passport'), grid = $('pp-grid');
 CITIES.forEach((c, i) => { const d = document.createElement('div'); d.className = 'pp-slot'; d.style.setProperty('--rot', `${((i * 37) % 23) - 11}deg`); d.innerHTML = stampSVG(c); d.title = c.name; grid.appendChild(d); });
 passport.querySelector('.pp-cover-back').innerHTML = '<b>Traveller</b>Holder: Sylvia Wang<br>Route: 9 cities<br>Valid for a trip across the globe!';
 const stamped = new Set();
-function stamp(i) { if (stamped.has(i)) return; stamped.add(i); grid.children[i].classList.add('stamped'); SND.stamp(); }
+function stamp(i) { if (stamped.has(i)) return; stamped.add(i); grid.children[i].classList.add('stamped'); SND.stamp(); saveProgress(); }
+// ---- saved progress: the passport, the treasures, where she stands and whether her family has joined -----------------
+const PROG = 'sj-progress';
+const prog = (() => { try { const p = JSON.parse(localStorage.getItem(PROG) || 'null'); return p && p.v === 1 ? p : null; } catch { return null; } })();
+const found = new Set(prog ? (prog.found || []).filter((id) => TREASURES[id]) : []);
+let shimmerOn = prog ? prog.shimmer !== false : true, huntOpen = prog ? prog.huntOpen !== false : true, wiped = false;
+if (prog) for (const i of prog.stamped || []) if (grid.children[i]) { stamped.add(i); grid.children[i].classList.add('stamped'); }
+function saveProgress() {
+  if (wiped || B.BAKING || state.phase === 'loading') return;
+  const here = state.phase === 'reading' && state.spread > 0 && hero && heroG.visible ? { spread: state.spread, x: +hero.x.toFixed(2), facing: hero.facing }
+    : saved ? { spread: saved.spread, x: saved.x, facing: saved.facing } : { spread: state.spread, x: -24, facing: 1 };
+  try { localStorage.setItem(PROG, JSON.stringify({ v: 1, stamped: [...stamped], found: [...found], joined: fam.joined, shimmer: shimmerOn, huntOpen, ...here })); } catch { /* private browsing: nothing is kept */ }
+}
+addEventListener('pagehide', saveProgress);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveProgress(); });
+// the passport's second page: the treasures
+const trGrid = $('pp-tr');
+for (const c of CITIES) { const d = document.createElement('div'); d.className = 'pp-tslot'; d.title = TREASURES[c.id].name + ' · ' + c.name; d.innerHTML = `<img alt="" src="${treasureIcon(c.id)}">`; trGrid.appendChild(d); }
+function ppPage(name) {
+  for (const t of passport.querySelectorAll('.pp-tab')) t.classList.toggle('on', t.dataset.page === name);
+  grid.hidden = name !== 'visas'; trGrid.hidden = name !== 'treasures';
+}
+for (const t of passport.querySelectorAll('.pp-tab')) t.addEventListener('click', (e) => {
+  if (!passport.classList.contains('open')) return;
+  e.stopPropagation(); ppPage(t.dataset.page); SND.rustle(); if (!passport.classList.contains('big')) passport.classList.add('big');
+});
 const togglePassport = () => { passport.classList.toggle('big'); SND.rustle(); };
 passport.addEventListener('click', (e) => {   // a collected stamp takes her (and her family, once together) to that city
   const slot = e.target.closest('.pp-slot.stamped');
   if (slot && passport.classList.contains('open')) {
     e.stopPropagation(); passport.classList.remove('big');
     const j = [...grid.children].indexOf(slot) + 1;
-    if (state.phase === 'reading' && j !== state.spread) turnTo(j);
+    if (state.phase === 'reading' && j !== state.spread) { setTour(false); turnTo(j); }
     return;
   }
   togglePassport();
 });
 passport.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePassport(); } });
+
+// ---- the scavenger hunt ----------------------------------------------------------------------------------------------
+const huntEl = $('hunt'), huntN = $('hunt-n'), huntImg = $('hunt-img'), huntHint = $('hunt-hint'), huntShim = $('hunt-shimmer'), huntHead = $('hunt-head');
+let shimmerT = 0;
+function collect(id, S) {
+  const p = S.treasure; if (!p || found.has(id)) return;
+  found.add(id); S.treasure = null; S.delights = S.delights.filter((d) => d.p !== p);
+  if (S.bursts) S.bursts.spawn(p.world(0, 0.6, 0), { count: 30, colors: ['#f6c860', '#fff4e8', '#ffd0dc', '#e8b839'], speed: [0.8, 1.8], upBoost: 1 });
+  p.h.set(0, 0);
+  setTimeout(() => { p.h.group.removeFromParent(); for (const a of [S.pieces, S.L, S.R]) { const k = a.indexOf(p); if (k >= 0) a.splice(k, 1); } }, 800);
+  setTimeout(() => SND.stamp(), 250);
+  if (found.size === CITIES.length) setTimeout(() => SND.delight('bell', 0), 900);
+  huntUI(true); saveProgress();
+}
+function huntUI(pulse = false) {
+  huntEl.hidden = !(state.phase === 'reading' || state.phase === 'turning');
+  huntN.textContent = `${found.size} / ${CITIES.length}`;
+  const c = state.spread > 0 ? CITIES[state.spread - 1] : null, t = c && TREASURES[c.id], got = c && found.has(c.id);
+  huntImg.hidden = !t; if (t) { huntImg.src = treasureIcon(c.id); huntImg.classList.toggle('got', got); }
+  huntHint.textContent = !t ? (found.size === CITIES.length ? 'Every treasure found. Well done!' : 'One small treasure hides in every city')
+    : got ? `Found: ${t.name}!` : t.hint;
+  huntEl.classList.toggle('closed', !huntOpen); huntHead.setAttribute('aria-expanded', huntOpen);
+  huntShim.textContent = shimmerOn ? '✦ Sparkle hints: on' : '✧ Sparkle hints: off'; huntShim.setAttribute('aria-pressed', shimmerOn);
+  [...trGrid.children].forEach((d, i) => d.classList.toggle('got', found.has(CITIES[i].id)));
+  trGrid.classList.toggle('complete', found.size === CITIES.length);
+  if (pulse) { huntEl.classList.remove('pulse'); void huntEl.offsetWidth; huntEl.classList.add('pulse'); passport.classList.remove('pulse'); void passport.offsetWidth; passport.classList.add('pulse'); }
+}
+huntHead.onclick = () => { huntOpen = !huntOpen; huntUI(); saveProgress(); SND.rustle(); };
+huntShim.onclick = () => { shimmerOn = !shimmerOn; shimmerT = 0; huntUI(); saveProgress(); };
+function shimmer(dt) {   // every 20 s an unfound treasure wiggles and sparkles a little (a setting)
+  const S = sOf(), p = S.treasure;
+  if (!shimmerOn || !p || p.h.p < 0.95) return;
+  if ((shimmerT += dt) < 20) return;
+  shimmerT = 0; p.wob = 1;
+  if (S.bursts) S.bursts.spawn(p.world(0, 1.0, 0), { count: 12, colors: ['#fff4e8', '#f6c860'], speed: [0.3, 0.8], upBoost: 0.6 });
+}
+
+// ---- the guided tour: she walks every city on her own, a little faster, and the book turns itself ---------------------
+const tourB = $('tour'), TOUR_PACE = 1.3;
+const tour = { on: false, stage: '', t: 0, spread: -1 };
+function setTour(on, halt = false) {
+  if (tour.on === on) return;
+  tour.on = on; tour.stage = ''; tour.t = 0; tour.spread = -1;
+  if (!on) { for (const w of [hero, ...family]) if (w && w.baseSpeed) w.speed = w.baseSpeed; if (halt && hero) hero.stop(); }
+  tourB.classList.toggle('on', on); tourB.textContent = on ? 'Stop the tour' : 'Guided tour';
+  if (on) { userReset(); if (state.phase === 'landing') openBook(); }
+}
+function tourStep(dt) {
+  for (const w of [hero, ...family]) if (w) { w.baseSpeed ??= w.speed; w.speed = w.baseSpeed * TOUR_PACE; }
+  if (state.phase !== 'reading') return;   // opening or turning: wait for the page
+  if (tour.spread !== state.spread) { tour.spread = state.spread; tour.stage = 'arrive'; tour.t = 0; }
+  tour.t += dt;
+  if (state.spread === 0) { if (tour.t > 2.2) turnTo(1); return; }
+  const last = state.spread === CITIES.length, still = !hero.moving && hero.target == null;
+  if (tour.stage === 'arrive' && still) { hero.walkTo(last ? 6 : 0); tour.stage = 'mid'; }
+  else if (tour.stage === 'mid' && still) { tour.stage = 'pause'; tour.t = 0; }
+  else if (tour.stage === 'pause') {
+    if (last) { if (fam.phase === 'follow' && tour.t > 4) setTour(false); }   // the journey ends with her family beside her
+    else if (tour.t > 2.5) { hero.walkTo(35); tour.stage = 'out'; }
+  }
+}
+tourB.onclick = () => setTour(!tour.on, true);
+
+// ---- postcards: the view as it is now, on a card with the city's stamp -------------------------------------------------
+const pcEl = $('pc'), pcImg = $('pc-img'); let pcBlob = null, pcURL = null, pcName = '';
+async function makePostcard() {
+  if (state.phase !== 'reading' || !pcEl.hidden) return;
+  post.render(simT);   // grab this frame now, before the browser clears it
+  const shot = document.createElement('canvas'); shot.width = canvas.width; shot.height = canvas.height; shot.getContext('2d').drawImage(canvas, 0, 0);
+  SND.delight('pop', 0);
+  const W = 1800, H = 1200, M = 54, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), city = state.spread > 0 ? CITIES[state.spread - 1] : null;
+  g.fillStyle = '#f7f1e3'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(90,60,30,${0.03 + Math.random() * 0.05})`; g.fillRect(Math.random() * W, Math.random() * H, 1.6, 1.6); }
+  // the photo: the view, cropped to fill the card
+  const pw = W - 2 * M, ph = H - 2 * M, k = Math.max(pw / shot.width, ph / shot.height), sw = pw / k, sh = ph / k;
+  g.drawImage(shot, (shot.width - sw) / 2, (shot.height - sh) / 2, sw, sh, M, M, pw, ph);
+  g.strokeStyle = 'rgba(90,60,30,.25)'; g.lineWidth = 2; g.strokeRect(M, M, pw, ph);
+  // the greeting, on a cream label
+  g.save(); g.translate(M + 40, H - M - 60); g.rotate(-0.025);
+  const title = city ? city.name : 'Sylvia’s Journey', small = city ? 'Greetings from' : 'Nine cities, one walk';
+  g.font = 'bold 74px Georgia, serif'; const tw = Math.max(g.measureText(title).width, 360);
+  g.fillStyle = 'rgba(246,236,216,.94)'; g.shadowColor = 'rgba(60,30,10,.35)'; g.shadowBlur = 14; g.shadowOffsetY = 4; g.fillRect(-26, -150, tw + 52, 176); g.shadowColor = 'transparent';
+  g.fillStyle = '#7a5a3a'; g.font = 'italic 34px Georgia, serif'; g.fillText(small, 0, -98);
+  g.fillStyle = '#3a2414'; g.font = 'bold 74px Georgia, serif'; g.fillText(title, 0, -16);
+  g.restore();
+  // the stamp (perforated) and a postmark across it
+  if (city) {
+    const img = new Image(), svg = stampSVG(city).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" ');
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    try { await img.decode(); } catch { /* drawn without it */ }
+    const x = W - M - 260, y = M + 36, s = 210;
+    g.save(); g.translate(x + s / 2, y + s / 2); g.rotate(0.05); g.translate(-s / 2, -s / 2);
+    g.shadowColor = 'rgba(60,30,10,.35)'; g.shadowBlur = 10; g.shadowOffsetY = 3; g.fillStyle = '#fbf7ee'; g.fillRect(0, 0, s, s); g.shadowColor = 'transparent';
+    g.fillStyle = '#e8eef0'; for (let t = 0; t < s; t += 16) for (const [px, py] of [[t + 8, 0], [t + 8, s], [0, t + 8], [s, t + 8]]) { g.beginPath(); g.arc(px, py, 5, 0, 7); g.fill(); }
+    if (img.complete && img.naturalWidth) g.drawImage(img, 5, 5, s - 10, s - 10);
+    g.restore();
+    g.strokeStyle = 'rgba(38,50,74,.55)'; g.lineWidth = 4;
+    for (let r = 0; r < 4; r++) { g.beginPath(); for (let q = 0; q <= 60; q++) { const px = x - 170 + q * 5, py = y + 60 + r * 26 + Math.sin(q * 0.5) * 7; q ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); }
+  }
+  g.fillStyle = 'rgba(255,255,255,.9)'; g.font = 'italic 28px Georgia, serif'; g.textAlign = 'right'; g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 6;
+  g.fillText('Sylvia’s Journey · ' + new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }), W - M - 28, H - M - 26);
+  pcBlob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
+  if (!pcBlob) return;
+  pcName = `sylvias-journey-${city ? city.id : 'route'}.jpg`;
+  if (pcURL) URL.revokeObjectURL(pcURL); pcURL = URL.createObjectURL(pcBlob); pcImg.src = pcURL;
+  const file = new File([pcBlob], pcName, { type: 'image/jpeg' });
+  $('pc-share').hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
+  pcEl.hidden = false; requestAnimationFrame(() => pcEl.classList.add('show'));
+}
+function closePostcard() { pcEl.classList.remove('show'); pcEl.hidden = true; SND.rustle(); }
+$('cam').onclick = () => makePostcard();
+$('pc-close').onclick = closePostcard;
+pcEl.addEventListener('click', (e) => { if (e.target === pcEl) closePostcard(); });
+$('pc-save').onclick = () => { const a = document.createElement('a'); a.href = pcURL; a.download = pcName; document.body.appendChild(a); a.click(); a.remove(); };
+$('pc-share').onclick = () => { const file = new File([pcBlob], pcName, { type: 'image/jpeg' }); navigator.share({ files: [file], title: 'Sylvia’s Journey' }).catch(() => {}); };
 
 // ---- moods ------------------------------------------------------------------------------------------------------
 // cool, near-neutral light on the desk and the route map, so the cream cover and the blue-grey paper things read true
@@ -522,7 +671,8 @@ function showCaption() {
 function updateUI() {
   const reading = state.phase === 'reading';
   prevB.classList.toggle('on', reading && state.spread > 0); nextB.classList.toggle('on', reading && state.spread < 9);
-  closeB.hidden = !(reading);
+  closeB.hidden = !(reading); $('cam').disabled = !reading;
+  huntUI();
   hint.style.opacity = state.phase === 'landing' || reading ? 0.9 : 0;
   hint.textContent = state.phase === 'landing' ? (TOUCH ? 'Tap the book to open it' : 'Click the book to open it')
     : state.spread === 0 ? (TOUCH ? 'Tap a flag, or turn the page ›' : 'Click a flag, or turn the page ›')
@@ -532,19 +682,20 @@ function updateUI() {
 let warmed = false, wantOpen = false;
 function openBook() {
   if (state.phase !== 'landing') return;
-  if (!warmed) { wantOpen = true; hint.textContent = 'Cutting the paper…'; return; }   // opens as soon as the pages are cut
-  state.phase = 'opening'; state.openFrom = 0; state.openTo = 1; state.openT = 0;
+  if (!warmed || (saved && saved.fam.phase === 'follow' && !familyReady)) { wantOpen = true; hint.textContent = 'Cutting the paper…'; return; }   // opens as soon as the pages are cut
+  wantOpen = false; state.phase = 'opening'; state.openFrom = 0; state.openTo = 1; state.openT = 0;
   buildSpread(state.spread, { L: Lh.pieces, R: R.pieces });   // a city closed inside the book lies flat on its pages again
   userReset(); goView(viewFor(state.spread), 2.2); passport.classList.add('open'); setMood(moodOf(state.spread), 2.2); updateUI();
   SND.openBook();
 }
 function closeBook() {
   if (state.phase !== 'reading') return;
+  setTour(false);
   saved = { spread: state.spread, arrival: state.arrival, x: hero ? hero.x : 0, facing: hero ? hero.facing : 1,
     fam: { phase: fam.phase, t: fam.t, at: family.map((f) => [f.x, f.facing]) } };   // reopening the book finds her where she stood
   state.phase = 'closing'; foldSpread(sOf()); heroG.visible = false; caption.classList.remove('show');
   state.wait = 0.9; passport.classList.remove('open', 'big'); userReset(); updateUI();
-  SND.closeBook(); SND.leave(); SND.scene('cover');
+  SND.closeBook(); SND.leave(); SND.scene('cover'); saveProgress();
 }
 // a turn: fold -> flip the leaf -> rise. dir +1 forward, -1 back
 function turnTo(j) {
@@ -590,8 +741,8 @@ function arrive(dir) {
   hero.x = dir > 0 ? -34 : 34; hero.facing = dir > 0 ? 1 : -1; hero.v = 0; hero.walkTo(dir > 0 ? -24 : 24);
   familyArrive(CITIES[state.spread - 1].id);
   showProp(CITIES[state.spread - 1].prop);
-  state.arrival = state.spread;
-  schedulePrebuild();
+  state.arrival = state.spread; shimmerT = 0;
+  schedulePrebuild(); saveProgress();
 }
 const sceneOf = (i) => (i === 0 ? 'map' : CITIES[i - 1].id);
 let saved = null;
@@ -599,17 +750,20 @@ function resume() {   // the book was closed and opened again on the same page: 
   const s = saved; heroG.visible = true;
   hero.x = s.x; hero.facing = s.facing; hero.v = 0; hero.flip = 0; hero.stop(); hero.sprite.root.position.x = hero.x;
   fam.phase = s.fam.phase; fam.t = s.fam.t; fam.hold = 0;
-  family.forEach((f, i) => { [f.x, f.facing] = s.fam.at[i]; f.target = null; f.v = 0; f.flip = 0; f.sprite.body.position.y = 0;
+  family.forEach((f, i) => { [f.x, f.facing] = s.fam.at ? s.fam.at[i] : [hero.x - hero.facing * f.off, hero.facing]; f.target = null; f.v = 0; f.flip = 0; f.sprite.body.position.y = 0;
     f.sprite.root.position.x = f.x; f.sprite.root.visible = fam.phase !== 'off' && Math.abs(f.x) < 33.6; });
   if (fam.phase === 'enter') fam.phase = 'wait';
   showProp(CITIES[state.spread - 1].prop);
-  state.arrival = s.arrival;
+  state.arrival = s.arrival; shimmerT = 0;
+  schedulePrebuild();
 }
 
 // ---- input -----------------------------------------------------------------------------------------------------------
 const keys = new Set();
 addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
+  if (k === 'escape' && !pcEl.hidden) { closePostcard(); return; }
+  if (['arrowleft', 'arrowright', 'a', 'd', 'pagedown', 'pageup', '.', ','].includes(k)) setTour(false);
   if (['arrowleft', 'arrowright', 'a', 'd'].includes(k)) { keys.add(k === 'a' ? 'arrowleft' : k === 'd' ? 'arrowright' : k); e.preventDefault(); }
   if (k === 'enter' && state.phase === 'landing') openBook();
   if (k === 'escape') closeBook();
@@ -620,8 +774,11 @@ addEventListener('keydown', (e) => {
   if (k === 'r') userReset();
 });
 addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); keys.delete(k === 'a' ? 'arrowleft' : k === 'd' ? 'arrowright' : k); });
-prevB.onclick = () => turnTo(state.spread - 1); nextB.onclick = () => turnTo(state.spread + 1); closeB.onclick = closeBook;
-$('again').onclick = () => { SND.closeBook(); setTimeout(() => location.reload(), 350); };
+prevB.onclick = () => { setTour(false); turnTo(state.spread - 1); }; nextB.onclick = () => { setTour(false); turnTo(state.spread + 1); }; closeB.onclick = closeBook;
+$('again').onclick = () => {   // a fresh book: empty passport, no treasures, back on the cover (the sound and picture choices stay)
+  wiped = true; try { localStorage.removeItem(PROG); } catch { /* nothing kept */ }
+  SND.closeBook(); setTimeout(() => location.reload(), 350);
+};
 const sndB = $('snd'), sndShow = () => { const m = SND.getMode(); sndB.dataset.mode = m; sndB.title = sndB.ariaLabel = m === 'all' ? 'Sound on (click: music off)' : m === 'music-off' ? 'Music off (click: all sound off)' : 'Sound off (click: sound on)'; };
 sndB.onclick = () => { SND.cycleMode(); sndShow(); }; sndShow();
 const hdB = $('hd'), hdShow = () => { hdB.classList.toggle('on', sharpMode); hdB.title = hdB.ariaLabel = sharpMode ? 'Sharpest picture: on (click for smoothest motion)' : 'Smoothest motion: on (click for sharpest picture)'; };
@@ -659,10 +816,10 @@ function clickAt(e) {
     return;
   }
   if (state.spread === 0) {   // the route map: a flag (above) or its pin
-    PINS.forEach(([x, z], i) => { if (Math.hypot(_hit.x - x, _hit.z - z) < 1.6) { SND.delight('flag', x, i); turnTo(i + 1); } });
+    PINS.forEach(([x, z], i) => { if (Math.hypot(_hit.x - x, _hit.z - z) < 1.6) { setTour(false); SND.delight('flag', x, i); turnTo(i + 1); } });
     return;
   }
-  if (hero && _hit.z > WALK.z0 - 1.5 && _hit.z < WALK.z1 + 1.5) hero.walkTo(THREE.MathUtils.clamp(_hit.x, -33, 33));
+  if (hero && _hit.z > WALK.z0 - 1.5 && _hit.z < WALK.z1 + 1.5) setTour(false), hero.walkTo(THREE.MathUtils.clamp(_hit.x, -33, 33));
 }
 canvas.addEventListener('pointermove', (e) => {
   const p = ptrs.get(e.pointerId);
@@ -680,7 +837,7 @@ canvas.addEventListener('pointermove', (e) => {
 });
 
 // ---- the clock -------------------------------------------------------------------------------------------------------
-let peeking = false;
+let peeking = false, saveT = 0;
 const STEP = 1 / 60; let acc = 0, last = performance.now(), simT = 0;
 function step(dt) {
   simT += dt;
@@ -724,6 +881,8 @@ function step(dt) {
     hero.update(dt, steer);
     hero.sprite.root.position.x = hero.x;
     familyStep(dt);
+    shimmer(dt);
+    if ((saveT += dt) > 2) { saveT = 0; saveProgress(); }
     footsteps();
     placeProps();
     if (state.arrival && Math.abs(hero.x) < 26) { stamp(state.arrival - 1); state.arrival = 0; }
@@ -731,6 +890,7 @@ function step(dt) {
     else if (hero.x < -32.5 && hero.facing < 0) turnTo(state.spread - 1);
     hero.x = THREE.MathUtils.clamp(hero.x, -35, 35);
   }
+  if (tour.on) tourStep(dt);   // after her own step: she has just stopped or arrived
   applyMood(dt); updateCamera(dt);
   SND.listen(userC.zoom, camera.position.x);
 }
@@ -806,13 +966,22 @@ addEventListener('resize', resize);
 // ---- boot ------------------------------------------------------------------------------------------------------------
 async function boot() {
   resize();
-  await B.init(); await Promise.all(['boot', 's0', 's1', 'fam0', 'fam1', 'fam2'].map(B.load));
+  await B.init();
+  // saved progress: the book opens where she stood (her family's page waits for them; a first visit there walks in fresh)
+  const start = prog && prog.spread > 0 && prog.spread <= CITIES.length ? prog.spread : 0;
+  fam.joined = !!(prog && prog.joined);
+  await Promise.all(['boot', 's0', 's1', 'fam0', 'fam1', 'fam2', ...(start > 1 ? ['s' + start] : [])].map(B.load));
   await makeHero();
   const globe = await loadImage('./assets/globe.webp');
   const coverC = coverPrint(paper.sheet, heroImgs.stand.R, globe);
   coverFace.material = flatMat(coverC, PW + OV, PD + OV * 2, Math.PI);
   deskProps();
-  const p0 = printsFor(0); setPrint(Lh.top, p0.L); setPrint(R.top, p0.R);
+  if (start) {
+    state.spread = start;
+    saved = start === CITIES.length && !fam.joined ? null : { spread: start, arrival: stamped.has(start - 1) ? 0 : start, x: THREE.MathUtils.clamp(+prog.x || 0, -30, 30), facing: prog.facing < 0 ? -1 : 1,
+      fam: { phase: fam.joined ? 'follow' : 'off', t: 0, at: null } };
+  }
+  const p0 = printsFor(start); setPrint(Lh.top, p0.L); setPrint(R.top, p0.R);
   state.phase = 'landing'; state.open = 0; updateUI(); applyMood(1); SND.scene('cover');
   $('loading').classList.add('done');
   const rot = $('rotate'); if (rot) { const gone = () => rot.classList.add('gone'); setTimeout(gone, 9000); addEventListener('pointerdown', () => setTimeout(gone, 2500), { once: true }); }
@@ -826,6 +995,8 @@ async function boot() {
   warmUp(); warmed = true;
   if (wantOpen) openBook();
   let chain = Promise.resolve(); for (let i = 2; i <= 9; i++) chain = chain.then(() => B.load('s' + i));
+  // offline: keep the book on the device after this visit (an app on phones and tablets)
+  if ('serviceWorker' in navigator && !B.BAKING && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(() => {});
   setTimeout(() => makeFamily().catch((e) => console.error(e)), 400);
 }
 boot().catch((e) => { console.error(e); $('loading').textContent = 'Something tore: ' + e.message; });
@@ -838,4 +1009,5 @@ window.__papercraft = {
   /** look closely at a world point (inspection only): the next step() returns to the story camera */
   peek(x, y, z, dist = 20, pitch = 0.5, yaw = 0) { camera.position.set(x + Math.sin(yaw) * Math.cos(pitch) * dist, y + Math.sin(pitch) * dist, z + Math.cos(yaw) * Math.cos(pitch) * dist); camera.lookAt(x, y, z); post.focus.set(x, y, z); post.render(simT); peeking = true; },
   restart() { location.reload(); },
+  found: () => [...found], collect: (j) => collect(CITIES[j - 1].id, spreads[j]), tour: setTour, tourState: () => ({ ...tour }), postcard: makePostcard, saveProgress, progress: () => JSON.parse(localStorage.getItem(PROG) || 'null'),
 };

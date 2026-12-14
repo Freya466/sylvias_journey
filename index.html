@@ -8,7 +8,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="description" content="Sylvia’s Journey: a paper pop-up travel book across nine cities.">
 <title>Sylvia’s Journey</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./css/site.css">
 <script type="importmap">{ "imports": { "three": "./lib/three/three.module.js" } }</script>
 </head>
@@ -20,8 +22,9 @@
 <!-- the passport: closed while the book is closed, opens with it, fills with stamps -->
 <div id="passport" class="passport" role="button" tabindex="0" aria-label="Passport: click to enlarge">
   <div class="pp-inside">
-    <div class="pp-head">Visas · Entries</div>
+    <div class="pp-head"><span class="pp-tab on" data-page="visas">Visas</span> · <span class="pp-tab" data-page="treasures">Treasures</span></div>
     <div class="pp-grid" id="pp-grid"></div>
+    <div class="pp-grid pp-treasures" id="pp-tr" hidden></div>
   </div>
   <div class="pp-cover">
     <div class="pp-cover-front">
@@ -41,16 +44,31 @@
 </nav>
 <button id="close" class="tag close" hidden>Close the book</button>
 <div class="viewctl" role="group" aria-label="View">
+ <button id="cam" title="Make a postcard" aria-label="Make a postcard"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13.2" r="3.4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
  <button id="hd" aria-label="Picture quality">HD</button>
  <button id="snd" aria-label="Sound"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="w1" d="M16 9.2a4 4 0 0 1 0 5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="w2" d="M18.6 6.6a7.6 7.6 0 0 1 0 10.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="note" d="M17 7v8.2a2 2 0 1 1-1.4-1.9V9.2l4.4-1.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path class="x" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
   <button id="zin" title="Zoom in (+)" aria-label="Zoom in">+</button>
   <button id="zout" title="Zoom out (−)" aria-label="Zoom out">−</button>
   <button id="zreset" title="Reset the view (R)" aria-label="Reset the view">⟲</button>
 </div>
-<button id="again" class="again" title="Clear the passport and start from the beginning">Start Again!</button>
+<button id="again" class="again" title="Clear the passport and treasures, and start from the beginning">Start Again!</button>
+<button id="tour" class="again tourb" title="Sylvia walks through every city on her own">Guided tour</button>
+
+<!-- the scavenger hunt: how many treasures are found, and a hint for this city -->
+<div id="hunt" class="hunt" hidden>
+  <button id="hunt-head" class="hunt-head" aria-expanded="true"><span>Treasures</span><b id="hunt-n">0 / 9</b></button>
+  <div class="hunt-body">
+    <div class="hunt-row"><img id="hunt-img" alt=""><p id="hunt-hint"></p></div>
+    <button id="hunt-shimmer" class="hunt-opt" aria-pressed="true">✦ Sparkle hints: on</button>
+  </div>
+</div>
 
 <div id="hint" class="hint">Click the book to open it</div>
 <div id="rotate" class="rotate" role="note">Turn your phone sideways to see the whole spread</div>
+</div>
+<div id="pc" class="pc" hidden role="dialog" aria-label="Your postcard">
+  <div class="pc-card"><img id="pc-img" alt="A postcard of the page as it is now">
+  <div class="pc-btns"><button id="pc-save">Save</button><button id="pc-share" hidden>Share</button><button id="pc-close">Close</button></div></div>
 </div>
 <div id="loading" class="loading">Cutting the paper…</div>
 

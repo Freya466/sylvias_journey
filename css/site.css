@@ -97,3 +97,55 @@ button:focus-visible, .passport:focus-visible { outline: 2px dashed var(--ochre)
 
 /* the 3D canvas always fills the window in CSS pixels; its drawing buffer is sized by devicePixelRatio */
 canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+
+/* ---- passport treasures page -------------------------------------------------------------------------------------- */
+.pp-tab { cursor: pointer; opacity: .55; }
+.pp-tab.on { opacity: 1; text-decoration: underline; text-underline-offset: 2px; }
+.pp-grid[hidden] { display: none; }
+.pp-tslot { aspect-ratio: 1; border: 1px dashed rgba(70, 90, 120, .35); border-radius: 4px; display: grid; place-items: center; background: rgba(255, 255, 255, .25); }
+.pp-tslot img { width: 86%; height: 86%; object-fit: contain; filter: brightness(0) opacity(.16); }
+.pp-tslot.got { border-style: solid; border-color: rgba(176, 138, 94, .6); }
+.pp-tslot.got img { filter: drop-shadow(0 1px 1px rgba(60, 30, 10, .35)); animation: thunk .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.pp-treasures { position: relative; }
+.pp-treasures.complete::after { content: 'All found!'; position: absolute; right: -6px; bottom: -14px; padding: 6px 5px; border-radius: 50%; transform: rotate(-12deg);
+  background: radial-gradient(circle at 35% 30%, #fbe7a0, #d9a93a 70%); color: #5a3a08; font: bold italic 7px/1 Georgia, serif; box-shadow: 0 1px 3px rgba(60, 30, 10, .45); }
+.passport.pulse .pp-inside { animation: glowp 1.2s ease-out; }
+@keyframes glowp { 0% { box-shadow: 0 0 0 0 rgba(232, 184, 57, .9), var(--shadow); } 100% { box-shadow: 0 0 0 14px rgba(232, 184, 57, 0), var(--shadow); } }
+
+/* ---- the hunt card ------------------------------------------------------------------------------------------------- */
+.hunt { position: absolute; right: 18px; top: 18px; width: 196px; background: var(--cream); border: 1px solid #b08a5e; box-shadow: var(--shadow); transform: rotate(1deg); pointer-events: auto; }
+.hunt[hidden] { display: none; }
+.hunt-head { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; align-items: baseline; width: 100%; padding: 6px 10px; cursor: pointer;
+  font: italic 13px Georgia, serif; color: var(--ink); }
+.hunt-head b { font: bold 13px Georgia, serif; color: #8a5a1a; }
+.hunt-head::after { content: '▾'; font-style: normal; margin-left: 6px; color: #8a6a48; }
+.hunt.closed .hunt-head::after { content: '▸'; }
+.hunt.closed .hunt-body { display: none; }
+.hunt-body { padding: 0 10px 8px; border-top: 1px dashed rgba(138, 106, 72, .45); }
+.hunt-row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.hunt-row img { width: 38px; height: 38px; flex: none; filter: brightness(0) opacity(.28); }
+.hunt-row img.got { filter: none; }
+.hunt-row img[hidden] { display: none; }
+.hunt-row p { margin: 0; font: italic 12px/1.3 Georgia, serif; color: #5a4030; }
+.hunt-opt { all: unset; display: block; margin-top: 6px; font: 11px Georgia, serif; color: #6a5a48; cursor: pointer; }
+.hunt-opt:hover, .hunt-head:hover { color: #000; }
+.hunt.pulse { animation: huntp 1.2s ease-out; }
+@keyframes huntp { 0% { box-shadow: 0 0 0 0 rgba(232, 184, 57, .9), var(--shadow); } 100% { box-shadow: 0 0 0 16px rgba(232, 184, 57, 0), var(--shadow); } }
+
+/* ---- guided tour and postcards --------------------------------------------------------------------------------------- */
+.tourb { left: 112px; transform: rotate(1deg); }
+.tourb.on { background: var(--navy); color: #fff; }
+#cam:disabled { opacity: .4; cursor: default; }
+#cam { display: grid; place-items: center; }
+.pc { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(30, 40, 50, .45); opacity: 0; transition: opacity .35s; }
+.pc.show { opacity: 1; }
+.pc[hidden] { display: none; }
+.pc-card { display: grid; gap: 12px; justify-items: center; transform: rotate(-1.2deg) scale(.96); transition: transform .45s cubic-bezier(.2, 1.4, .4, 1); }
+.pc.show .pc-card { transform: rotate(-1.2deg) scale(1); }
+.pc img { max-width: min(86vw, 1100px); max-height: 74vh; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); background: #f7f1e3; }
+.pc-btns { display: flex; gap: 10px; }
+.pc-btns button { background: var(--cream); border: 1px solid #8a6a48; padding: 8px 18px; font: italic 15px Georgia, serif; color: var(--ink); box-shadow: var(--shadow); cursor: pointer; }
+.pc-btns button:hover { background: #fff; }
+@media (max-aspect-ratio: 1/1) { .hunt { top: 84px; width: 176px; } }
+@media (prefers-reduced-motion: reduce) { .hunt.pulse, .passport.pulse .pp-inside, .pp-tslot.got img { animation: none; } }
+.pp-slot svg, .pp-tslot img { pointer-events: none; }   /* a stamp still waiting above its slot never covers the page tabs */

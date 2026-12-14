@@ -1,0 +1,15 @@
+{
+  "name": "Sylvia’s Journey",
+  "short_name": "Sylvia’s Journey",
+  "description": "A paper pop-up travel book across nine cities.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#bfd3dc",
+  "theme_color": "#bfd3dc",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
