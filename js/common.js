@@ -71,7 +71,7 @@ export function traffic(K, side, lanes, fleet, { stopAt = () => false, gap = 6.5
     const len = Math.abs(ln.to - ln.from), n = Math.max(1, Math.floor(len / (gap + 4)));
     for (let k = 0; k < n; k++) {
       const f = fleet[(li * 3 + k) % fleet.length];
-      const p = K.pop(side, K.card(...car(f.col, { dir: ln.dir, kind: f.kind, roof: f.roof }), { seed: seed + li * 17 + k, ppu: 46 }), { x: ln.from, z: ln.z, layer: 2.2, size: 0.25 });
+      const p = K.pop(side, K.card(...car(f.col, { dir: ln.dir, kind: f.kind, roof: f.roof }), { seed: seed + li * 17 + k, ppu: 46 }), { x: ln.from, z: ln.z - k * 0.03, layer: 2.2, size: 0.25 });   // each car in a lane its own depth: they never flicker where they meet
       const u = (k / n) * len; p.h.group.position.x = ln.from + Math.sign(ln.to - ln.from) * u;
       cars.push({ p, ln, u, v: speed[0] + r() * (speed[1] - speed[0]), cur: 0, state: 'drive' });
     }

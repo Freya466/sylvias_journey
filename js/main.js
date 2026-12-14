@@ -31,7 +31,10 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPrefer
 // resolution then adapts to keep the frame rate up (see adapt() below)
 const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
 const PR_MAX = Math.min(2, devicePixelRatio), PR_MIN = Math.min(PR_MAX, PHONE ? 1 : 0.65);
-let pixelRatio = PHONE ? Math.min(PR_MAX, 1.5) : PR_MAX;
+const SHARP_SAVED = (() => { try { return localStorage.getItem('sj-quality') === 'sharp'; } catch { return false; } })();
+let pixelRatio = PHONE && !SHARP_SAVED ? Math.min(PR_MAX, 1.5) : PR_MAX;
+const store = (() => { try { return localStorage; } catch { return null; } })();
+let adaptOff = false, sharpMode = SHARP_SAVED, rung = 0;
 renderer.setPixelRatio(pixelRatio);
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); const l = $('loading'); l.textContent = 'The paper got crumpled. Tap to open the book again.'; l.classList.remove('done'); l.onclick = () => location.reload(); });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.BasicShadowMap;
@@ -43,7 +46,8 @@ const camera = new THREE.PerspectiveCamera(26, innerWidth / innerHeight, 5, 600)
 const paper = K3.paperTextures(renderer, { color: '#f6efe2', unitsPerTile: 6 });
 const lights = K3.paperLights(scene, { key: '#ffd6ac', keyIntensity: 2.6, keyDir: [-0.8, 0.6, 0.5], fill: '#f2d8c4', fillIntensity: 1.0, sky: '#fff0da', ground: '#9a7a5c', skyIntensity: 0.55,
   target: new THREE.Vector3(0, 0, 0), shadowExtent: 44, mapSize: PHONE ? 2048 : 4096, distance: 120 });
-K3.enableSoftShadows(lights.key, { softness: 0.26, maxPenumbra: 1.4 });
+K3.enableSoftShadows(lights.key, { softness: 0.26, maxPenumbra: 1.4, ...(new URLSearchParams(location.search).has('pcss') ? { blockerSamples: +new URLSearchParams(location.search).get('pcss'), filterSamples: +new URLSearchParams(location.search).get('pcss') } : {}) });
+lights.key.shadow.camera.layers.enable(1);   // the shadow sees the cards' plain shadow copies (layer 1) as well
 const post = new K3.PaperPost(renderer, scene, camera, { exposure: 0.88, tint: [1.03, 0.985, 0.97], haze: '#bfd3dc', hazeAmount: 0.85, hazeStart: 70, hazeEnd: 420, maxBlur: 9, focusBand: 0.42, ramp: 0.5, vignette: 0.12 });
 
 // ---- materials -----------------------------------------------------------------------------------------------
@@ -121,6 +125,7 @@ function deskProps() {
 // ---- the pop-up engine -----------------------------------------------------------------------------------------
 const FLAT = Math.PI / 2 - 0.01;   // every piece folds FORWARD (toward the reader), face down: tall back pieces lie on top
 const LAYER_Y = 0.06;
+const FOLD_GAP = 0.035;   // extra height per layer while folded: folded layers sit 0.095 apart, more than a card is thick
 class Spread {
   constructor(index) { Object.assign(this, { index, pieces: [], steps: [], glows: [], delights: [], life: null, L: [], R: [], built: false }); }
 }
@@ -185,9 +190,63 @@ function cutSpread(i, groups, S) {
     placeholder(K, city);
     S.life.flock({ size: 4, every: 18, cross: 12, height: 3.2, span: 20 });
   }
+  separateDepths(S);
+  S.lids = []; for (const p of S.pieces) slimCards(p.node, S.lids);
   for (const p of S.pieces) p.h.reset(0);
   return S;
 }
+// fewer draw calls. A card is drawn in three parts (front, edge, back) and its shadow three times too. Its shadow is
+// cast instead by a plain copy of its shape (one step, on a layer only the shadow sees), and the lid facing away from
+// the camera is skipped (a card shows its front or its back, never both)
+const SHADOW_ONLY = 1, PROXY_MAT = new THREE.MeshBasicMaterial();
+function slimCards(root, lids) {
+  root.traverse((o) => {
+    if (!o.isMesh || o.userData.slim) return;
+    o.userData.slim = true;
+    const geo = o.geometry, multi = Array.isArray(o.material) && geo.groups.length > 1;
+    geo.userData.users = (geo.userData.users || 0) + 1;
+    if (o.castShadow && multi && !o.customDepthMaterial) {
+      const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', geo.attributes.position); if (geo.index) g2.setIndex(geo.index);
+      g2.computeBoundingSphere();
+      const proxy = new THREE.Mesh(g2, PROXY_MAT); proxy.layers.set(SHADOW_ONLY); proxy.castShadow = true; proxy.userData.slim = true;
+      o.add(proxy); o.castShadow = false;
+    }
+    const G = geo.groups;
+    if (multi && G.length === 3 && G[0].materialIndex === 2 && G[1].materialIndex === 0 && G[2].materialIndex === 1) {
+      o.userData.lids = { front: [G[1], G[2]], back: [G[0], G[2]], all: G.slice() };
+      lids.push(o);
+    }
+  });
+}
+function cullLids(list) {
+  const c = camera.position;
+  for (const o of list) {
+    const L = o.userData.lids, g = o.geometry;
+    if (g.userData.users > 1) { if (g.groups !== L.all) g.groups = L.all; continue; }   // shared shape: draw it whole
+    const e = o.matrixWorld.elements, facing = e[8] * (c.x - e[12]) + e[9] * (c.y - e[13]) + e[10] * (c.z - e[14]) >= 0;
+    g.groups = facing ? L.front : L.back;
+  }
+}
+// two flat cards at the same depth flicker where they cross (the graphics card cannot tell which is in front): give
+// every piece that shares a depth with another its own, the smallest (people, lamps) in front, taller ones a little
+// behind, so walkers, cars and buildings never cut through each other
+const _box = new THREE.Box3();
+function separateDepths(S) {
+  // front to back: a piece that overlaps an earlier (nearer) one side to side, less than DEPTH_STEP behind it, moves
+  // back to that gap. The order never changes; at exactly the same depth the smaller piece stays in front.
+  const ps = [...S.pieces].sort((a, b) => b.z - a.z || a.layer - b.layer || a.x - b.x), done = [];
+  for (const p of ps) {
+    _box.setFromObject(p.h.group); p.x0 = _box.min.x - 0.3; p.x1 = _box.max.x + 0.3; p.z0 = p.z;   // z0: as placed (same row = may drive or walk into each other)
+    let z = p.z;
+    for (let again = true; again;) {
+      again = false;
+      for (const q of done) if (q.side === p.side && (q.x1 > p.x0 && q.x0 < p.x1 || Math.abs(q.z0 - p.z0) < 0.005) && z > q.z - DEPTH_STEP && z < q.z + DEPTH_STEP) { z = q.z - DEPTH_STEP; again = true; }
+    }
+    if (z !== p.z) { const dz = z - p.z; p.z = z; p.h.group.position.z += dz; S.shifted = Math.max(S.shifted || 0, -dz); }
+    done.push(p);
+  }
+}
+const DEPTH_STEP = 0.03;
 // the route map: a pop-up flag on each city's pin; click one to travel there
 function buildFlags(K) {
   const D = P2.draw2, ox = -0.95;
@@ -439,6 +498,9 @@ function updateCamera(dt) {
   camera.position.set(_look.x + Math.sin(yaw) * Math.cos(pitch) * d, Math.max(DESK_Y + 2, _look.y + Math.sin(pitch) * d), _look.z + Math.cos(yaw) * Math.cos(pitch) * d);
   camera.lookAt(_look);
   post.focus.set(_look.x, 0, _look.z + 3 * (1 - f));
+  // the book lies within ~48 units of where the camera looks; beyond ~330 more, the haze has hidden everything
+  const near = THREE.MathUtils.clamp(d - 48, 5, d * 0.55), far = d + 330;
+  if (Math.abs(camera.near - near) > 0.5 || Math.abs(camera.far - far) > 2) { camera.near = near; camera.far = far; camera.updateProjectionMatrix(); }
 }
 
 // ---- state machine: landing -> opening -> reading (turning) -> closing ----------------------------------------------
@@ -557,6 +619,8 @@ prevB.onclick = () => turnTo(state.spread - 1); nextB.onclick = () => turnTo(sta
 $('again').onclick = () => { SND.closeBook(); setTimeout(() => location.reload(), 350); };
 const sndB = $('snd'), sndShow = () => { const m = SND.getMode(); sndB.dataset.mode = m; sndB.title = sndB.ariaLabel = m === 'all' ? 'Sound on (click: music off)' : m === 'music-off' ? 'Music off (click: all sound off)' : 'Sound off (click: sound on)'; };
 sndB.onclick = () => { SND.cycleMode(); sndShow(); }; sndShow();
+const hdB = $('hd'), hdShow = () => { hdB.classList.toggle('on', sharpMode); hdB.title = hdB.ariaLabel = sharpMode ? 'Sharpest picture: on (click for smoothest motion)' : 'Smoothest motion: on (click for sharpest picture)'; };
+hdB.onclick = () => { setSharp(!sharpMode); hdShow(); }; hdShow();
 $('zin').onclick = () => userZoom(0.8); $('zout').onclick = () => userZoom(1.25); $('zreset').onclick = userReset;   // Start Again!: a fresh book, an empty passport
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _hit = new THREE.Vector3();
 const ptrs = new Map(); let drag = null, pinch = 0;
@@ -639,6 +703,11 @@ function step(dt) {
       p.wob = Math.max(0, p.wob - dt * 1.4);
       p.h.sway = (p.sway ? Math.sin(simT * 1.3 + p.x * 0.3) * 0.025 * p.sway : 0) + Math.sin(simT * 18) * 0.12 * p.wob * p.wob;
       p.h.update(dt);
+      // a piece lying flat is hidden (so a folded city never shows through a page), and while it folds its layer lies
+      // a little higher than the one below, so folded cards never meet
+      const up = p.h.p;
+      p.h.group.visible = up > 0.012;
+      p.h.group.position.y = p.base + Math.max(0, 1 - up) * p.layer * FOLD_GAP;
     }
     for (const p of SS.glows) { p.flareV = Math.max(0, p.flareV - dt * 0.8); p.node.traverse((o) => o.userData.setGlow && o.userData.setGlow(cur.glow + p.flareV)); }
     for (const f of SS.steps) f(simT, dt);
@@ -674,28 +743,59 @@ function footsteps() {
 }
 // adaptive resolution: over each second, a slow average frame lowers the resolution a step; a steady 60 fps lets it climb
 // back slowly (never right after a drop)
+// adaptive quality. Over each second, a slow average frame takes one step down the ladder, a steady fast one a step
+// back up. Down: shadow detail first, resolution last; up: resolution first.
+// 'Sharpest' (the HD button) never lowers the resolution.
 const perf = { n: 0, sum: 0, calm: 0, hold: 0 };
+const SHADOW_HI = PHONE ? 2048 : 4096, TAPS = post.o.taps;
+const RUNGS = PHONE ? [{ shadow: 2048, taps: 1 }] : [{ shadow: SHADOW_HI, taps: 1 }, { shadow: 2048, taps: 1 }];
+function setRung(i) {
+  rung = i; const R = RUNGS[i], L = lights.key;
+  if (L.shadow.mapSize.x !== R.shadow) { L.shadow.mapSize.set(R.shadow, R.shadow); if (L.shadow.map) { L.shadow.map.dispose(); L.shadow.map = null; } }
+  const taps = Math.round(TAPS * R.taps); if (post.o.taps !== taps) { post.o.taps = taps; post.setSize(innerWidth, innerHeight); }
+}
 function adapt(ms) {
-  if (document.hidden || state.phase === 'loading' || ms > 250) return;
+  // only steady reading and the cover count: a page turn's busy frames are not the device's pace
+  if (adaptOff || document.hidden || (state.phase !== 'reading' && state.phase !== 'landing') || ms > 250) { perf.n = perf.sum = 0; return; }
   perf.n++; perf.sum += ms; if (perf.sum < 1000) return;
   const avg = perf.sum / perf.n; perf.n = perf.sum = 0; perf.hold = Math.max(0, perf.hold - 1);
+  const lo = sharpMode ? PR_MAX : PR_MIN;
   let pr = pixelRatio;
-  if (avg > 26 && pr > PR_MIN) { pr = Math.max(PR_MIN, pr * 0.82); perf.hold = 8; perf.calm = 0; }
-  else if (avg < 18.5 && pr < PR_MAX && !perf.hold) { if (++perf.calm >= 3) { pr = Math.min(PR_MAX, pr * 1.12); perf.calm = 0; } }
-  else perf.calm = 0;
+  if (avg > 26) {
+    // far too slow: drop resolution straight to about where it should be (pixel cost goes with its square)
+    if (avg > 40 && pr > lo) { pr = Math.max(lo, pr * Math.max(0.55, Math.sqrt(22 / avg))); if (rung < RUNGS.length - 1) setRung(rung + 1); }
+    else if (rung < RUNGS.length - 1) setRung(rung + 1);
+    else if (pr > lo) pr = Math.max(lo, pr * 0.82);
+    perf.hold = 8; perf.calm = 0;
+  } else if (avg < 18.5 && !perf.hold) {
+    if (++perf.calm >= 3) { perf.calm = 0; if (pr < PR_MAX) pr = Math.min(PR_MAX, pr * 1.12); else if (rung > 0) setRung(rung - 1); }
+  } else perf.calm = 0;
+  if (pr < lo) pr = lo;
   if (Math.abs(pr - pixelRatio) > 0.01) { pixelRatio = pr; renderer.setPixelRatio(pr); resize(); }
+}
+// a picture drawn below the screen's own resolution is sharpened a little more, to bring back crisp edges
+const SHARPEN = post.o.sharpen;
+function sharpenFor() { const k = THREE.MathUtils.clamp(devicePixelRatio / pixelRatio, 1, 2.5); post.o.sharpen = Math.min(0.7, SHARPEN + (k - 1) * 0.3); post.apply(); }
+function setSharp(on) {
+  sharpMode = on; if (store) try { store.setItem('sj-quality', on ? 'sharp' : 'auto'); } catch { /* private browsing */ }
+  if (on && pixelRatio < PR_MAX) { pixelRatio = PR_MAX; renderer.setPixelRatio(pixelRatio); resize(); }
+  perf.hold = 3; perf.calm = 0;
+}
+function cullVisible() {
+  const S = sOf(), T = state.turn; if (S.lids) cullLids(S.lids);
+  if (T && spreads[T.to] !== S && spreads[T.to].lids) cullLids(spreads[T.to].lids);
 }
 function frame(now) {
   adapt(now - last);
   const dt = Math.min(0.1, (now - last) / 1000); last = now; acc += dt;
   let n = 0; while (!peeking && acc >= STEP && n < 6) { step(STEP); acc -= STEP; n++; } if (n === 6) acc = 0;
-  if (!peeking) post.render(simT);
+  if (!peeking) { cullVisible(); post.render(simT); }
   requestAnimationFrame(frame);
 }
 function resize() {
   const w = innerWidth, h = innerHeight;
   // the controls keep one proportion to the window, whatever its size, the screen's scaling or the browser zoom
-  document.getElementById('ui').style.setProperty('--ui', THREE.MathUtils.clamp(Math.min(w / 1280, h / 760), 0.6, 1.35).toFixed(3)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post.setSize(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()); }
+  document.getElementById('ui').style.setProperty('--ui', THREE.MathUtils.clamp(Math.min(w / 1280, h / 760), 0.6, 1.35).toFixed(3)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); post.setSize(w, h); sharpenFor(); }   // (the lens applies the pixel ratio itself)
 addEventListener('resize', resize);
 
 // ---- boot ------------------------------------------------------------------------------------------------------------
@@ -726,8 +826,8 @@ async function boot() {
 boot().catch((e) => { console.error(e); $('loading').textContent = 'Something tore: ' + e.message; });
 
 window.__papercraft = {
-  state, spreads, renderer, post, bake: B, sound: SND, quality: () => ({ pixelRatio, PHONE, PR_MIN, PR_MAX }), hero: () => hero, family: () => ({ fam, family }), camera, scene, view: { userT, userC, userZoom, userTurn, userReset },
-  step(n = 1) { peeking = false; for (let i = 0; i < n; i++) step(STEP); post.render(simT); },
+  state, spreads, renderer, post, bake: B, sound: SND, lights, rung: () => rung, setRung, setPR(pr) { adaptOff = true; pixelRatio = pr; renderer.setPixelRatio(pr); resize(); }, quality: () => ({ pixelRatio, PHONE, PR_MIN, PR_MAX, sharpMode, rung, sharpen: post.o.sharpen }), hero: () => hero, family: () => ({ fam, family }), camera, scene, view: { userT, userC, userZoom, userTurn, userReset },
+  step(n = 1) { peeking = false; for (let i = 0; i < n; i++) step(STEP); cullVisible(); post.render(simT); },
   open: openBook, close: closeBook, turnTo,
   hold() { post.render(simT); peeking = true; },
   /** look closely at a world point (inspection only): the next step() returns to the story camera */

@@ -66,6 +66,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfd3dc; fon
   font: 18px/1 Georgia, serif; box-shadow: var(--shadow); cursor: pointer; padding: 0; }
 .viewctl button:hover { background: #fff; }
 #snd { display: grid; place-items: center; margin-bottom: 6px; }
+#hd { font: bold 11px/1 Georgia, serif; letter-spacing: .5px; color: #8a96a4; }
+#hd.on { color: var(--navy); background: #fff; box-shadow: var(--shadow), inset 0 0 0 2px #6a7a8c; }
 #snd .note, #snd .x { display: none; }
 #snd[data-mode="music-off"] .w2 { display: none; }
 #snd[data-mode="music-off"] .note { display: none; }

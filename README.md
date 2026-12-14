@@ -88,7 +88,23 @@ with it.
 - Generated felt-piano music with a variation for every city, a fuller arrangement once the family joins, ambience
   for each city, sounds for every page turn, footstep and clickable thing, and a speaker button.
 
+**Quality switch and smoother pages** (added)
+
+- An **HD** button beside the sound button: on, the page always draws at full resolution (sharper, but slower on weaker
+  graphics); off, it adapts as before (smoother). The choice is remembered.
+- Pictures drawn below full resolution are sharpened a little more, so edges stay crisp.
+- Shadows use cheaper stand-ins and the hidden backs of cards are skipped (about a third fewer draw calls); when a device
+  is slow, shadow detail drops first, before resolution.
+- Fixed flickering where people, cars and buildings overlapped, and folded cities showing through during a page turn.
+
 **Possible future updates**
 
-- **Quality switch:** a small control to choose between *sharper* (always full resolution, at the cost of frame rate on
-  weaker graphics) and *smoother* (the current adaptive resolution).
+- **Saved progress:** the passport, the current city and where everyone stands survive a reload or a closed tab
+  (Start Again! still clears everything).
+- **Offline app:** installable on phones and tablets, and playable without internet after the first visit (repeat
+  visits also load faster).
+- **Postcards:** a camera button turns the current view into a postcard with the city's stamp, ready to save or share.
+- **Guided tour:** Sylvia walks through all nine cities on her own, a little faster than walking by hand, for showing
+  on a TV or a shop screen.
+- **Scavenger hunt:** small hidden objects themed to each city, collected on a page of the passport. A small window
+  shows how many are left to find, with a short hint for each. (The objects are still to be chosen.)
