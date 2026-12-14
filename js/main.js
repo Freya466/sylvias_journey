@@ -385,7 +385,7 @@ function familyArrive(cityId) {
     fam.phase = 'follow';
     for (const f of family) { f.facing = hero.facing; f.x = hero.x - hero.facing * f.off; }
   } else if (cityId === 'shanghai') {   // the first meeting: they walk in from the right edge to meet her
-    fam.phase = 'enter';
+    fam.phase = 'enter'; fam.from = null; fam.came = false;
     family.forEach((f, i) => { f.x = 36 + i * 2.6; f.facing = -1; f.walkTo(19.5 + i * 2.8); });
   } else fam.phase = 'off';
   for (const f of family) { f.sprite.root.position.x = f.x; f.sprite.root.visible = fam.phase !== 'off' && Math.abs(f.x) < 33.6; }
@@ -393,12 +393,17 @@ function familyArrive(cityId) {
 function familyStep(dt) {
   if (fam.phase === 'off') return;
   fam.t += dt; fam.hold = Math.max(0, fam.hold - dt);
+  // she walked toward them (right, where they come in): once she stops, they run to her without waiting
+  if (fam.phase === 'enter' || fam.phase === 'wait') {
+    if (fam.from == null) { if (!hero.moving && hero.target == null) fam.from = hero.x; }   // counted from where her walk onto the page ends
+    else { if (hero.x > fam.from + 1) fam.came = true; if (hero.x < fam.from) fam.from = hero.x; }
+  }
   if (fam.phase === 'enter') {
     for (const f of family) f.update(dt, 0);
     if (family.every((f) => f.target == null) || fam.t > 6) { fam.phase = 'wait'; fam.t = 0; }
   } else if (fam.phase === 'wait') {          // they wave (a happy hop) until she comes near
     family.forEach((f, i) => { f.update(dt, 0); f.sprite.body.position.y = Math.max(0, Math.sin(fam.t * 7 + i * 0.9)) * 0.35; });
-    if (Math.abs(hero.x - family[0].x) < 15 || fam.t > 10) {
+    if (fam.t > 5 || (fam.came && !hero.moving && hero.target == null) || Math.abs(hero.x - family[0].x) < 6) {   // 5 s of waving, unless she comes over first
       fam.phase = 'follow'; fam.t = 0; fam.joined = true; SND.joined();
       for (const f of family) f.sprite.body.position.y = 0;
       const S = sOf(); if (S.bursts) S.bursts.spawn(new THREE.Vector3(family[0].x, 5.4, WALK.hero), { count: 26, colors: ['#e8708e', '#ffd0dc', '#f6c860', '#fff4e8'], speed: [0.8, 1.6], upBoost: 0.8 });
@@ -826,7 +831,7 @@ async function boot() {
 boot().catch((e) => { console.error(e); $('loading').textContent = 'Something tore: ' + e.message; });
 
 window.__papercraft = {
-  state, spreads, renderer, post, bake: B, sound: SND, lights, rung: () => rung, setRung, setPR(pr) { adaptOff = true; pixelRatio = pr; renderer.setPixelRatio(pr); resize(); }, quality: () => ({ pixelRatio, PHONE, PR_MIN, PR_MAX, sharpMode, rung, sharpen: post.o.sharpen }), hero: () => hero, family: () => ({ fam, family }), camera, scene, view: { userT, userC, userZoom, userTurn, userReset },
+  state, spreads, renderer, post, bake: B, sound: SND, lights, familyPhase: () => fam.phase, rung: () => rung, setRung, setPR(pr) { adaptOff = true; pixelRatio = pr; renderer.setPixelRatio(pr); resize(); }, quality: () => ({ pixelRatio, PHONE, PR_MIN, PR_MAX, sharpMode, rung, sharpen: post.o.sharpen }), hero: () => hero, family: () => ({ fam, family }), camera, scene, view: { userT, userC, userZoom, userTurn, userReset },
   step(n = 1) { peeking = false; for (let i = 0; i < n; i++) step(STEP); cullVisible(); post.render(simT); },
   open: openBook, close: closeBook, turnTo,
   hold() { post.render(simT); peeking = true; },

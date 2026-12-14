@@ -318,9 +318,9 @@ export function buildTokyo(K) {
   const walkers = [];
   const spots = [[8.8, 0], [10.4, 1], [11.8, 0], [23.4, 1], [25.0, 0], [26.6, 1], [9.6, 1], [24.2, 0], [27.2, 0], [11.0, 0], [14.6, 0], [20.6, 1], [15.8, 1], [19.4, 0]];   // x, starting side (0 = far kerb)
   spots.forEach(([x, s], i) => {
-    const z = s ? 4.7 : 0.35, diag = i >= 10;
-    const w = pop(R, card(...person(rnd, i + 3), { seed: 80 + i, ppu: 56 }), { x, z, layer: 2, size: 0.3 });
-    walkers.push({ w, x0: x, x1: diag ? (x < 17 ? 21.4 : 13.8) : x + (rnd() - 0.5) * 0.8, z0: z, z1: s ? 0.35 : 4.7, v: 0.22 + rnd() * 0.08, t: 0, at: 0 });
+    const z = s ? 4.7 : 0.35, diag = i >= 10, dz = -i * 0.035;   // dz: every walker keeps a depth of its own, so two never share one
+    const w = pop(R, card(...person(rnd, i + 3), { seed: 80 + i, ppu: 56 }), { x, z: z + dz, layer: 2, size: 0.3 });
+    walkers.push({ w, x0: x, x1: diag ? (x < 17 ? 21.4 : 13.8) : x + (rnd() - 0.5) * 0.8, z0: z + dz, z1: (s ? 0.35 : 4.7) + dz, v: 0.22 + rnd() * 0.08, t: 0, at: 0 });
   });
   pop(L, card(...person(rnd, 11), { seed: 99, ppu: 56 }), { x: -7.4, z: 0.3, layer: 2, size: 0.3 });   // waiting at the left crossing
   let phase = 'wait', clock = 4;
